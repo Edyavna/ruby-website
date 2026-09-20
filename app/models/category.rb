@@ -1,5 +1,6 @@
-class Category < ApplicationRecord
+﻿class Category < ApplicationRecord
   has_many :products, dependent: :restrict_with_error
 
-  validates :name, presence: true, uniqueness: true
+  validates :name, presence: true, uniqueness: true, length: { maximum: 80 }
 end
+

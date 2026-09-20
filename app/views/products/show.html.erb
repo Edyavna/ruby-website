@@ -1,10 +1,40 @@
-<p><%= link_to "← Назад к каталогу", root_path %></p>
+﻿<p><%= link_to "← Назад к каталогу", root_path, class: "back-link" %></p>
 <article class="detail">
-  <div class="product-image large"><%= image_tag @product.image, alt: @product.name if @product.image.attached? %></div>
+  <% gallery = @product.gallery_attachments %>
+  <% if gallery.any? %>
+    <div class="product-gallery" data-gallery>
+      <div class="gallery-main">
+        <% gallery.each_with_index do |attachment, index| %>
+          <%= image_tag attachment, alt: @product.name, class: (index.zero? ? "is-active" : ""), data: { gallery_image: index } %>
+        <% end %>
+      </div>
+      <% if gallery.length > 1 %>
+        <div class="gallery-thumbs" aria-label="Фотографии товара">
+          <% gallery.each_with_index do |attachment, index| %>
+            <button type="button" class="gallery-thumb <%= "is-active" if index.zero? %>" data-gallery-button="<%= index %>"><%= image_tag attachment, alt: "Фото #{index + 1}" %></button>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="product-image large"><span class="image-placeholder" aria-hidden="true"><%= @product.name.first %></span></div>
+  <% end %>
+  <p class="eyebrow">Товар</p>
   <h1><%= @product.name %></h1>
-  <p class="muted"><%= @product.color %> · <%= @product.description.presence || "Свободный силуэт для каждого дня." %></p>
+  <p class="muted"><%= [@product.color, (@product.description.presence || "Свободный силуэт для каждого дня.")].compact.join(" · ") %></p>
   <p class="price"><%= number_to_currency(@product.price, unit: "₽", format: "%n %u", precision: 0) %></p>
-  <p>Размеры: <%= @product.sizes.join(" / ") %></p>
-  <button class="primary" type="button">Уточнить наличие</button>
-  <!-- TODO: replace with Telegram contact/deep-link integration. -->
+  <p class="size-line">Размеры: <%= @product.sizes.join(" / ") %></p>
+  <button class="primary" type="button" disabled>Уточнить наличие</button>
+  <p class="helper-text">Связь с магазином подключим на следующем этапе.</p>
 </article>
+<script>
+  document.querySelectorAll("[data-gallery]").forEach(function (gallery) {
+    gallery.querySelectorAll("[data-gallery-button]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var index = button.dataset.galleryButton;
+        gallery.querySelectorAll("[data-gallery-image]").forEach(function (image) { image.classList.toggle("is-active", image.dataset.galleryImage === index); });
+        gallery.querySelectorAll("[data-gallery-button]").forEach(function (item) { item.classList.toggle("is-active", item === button); });
+      });
+    });
+  });
+</script>

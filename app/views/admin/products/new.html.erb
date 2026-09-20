@@ -1,1 +1,4 @@
-<h1>Новый товар</h1><%= render "form", product: @product %>
+﻿<p><%= link_to "← Назад к товарам", admin_products_path, class: "back-link" %></p>
+<h1>Новый товар</h1>
+<p class="muted">Заполните информацию, выберите категорию или создайте новую.</p>
+<%= render "form", product: @product %>

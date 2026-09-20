@@ -1,6 +1,7 @@
-class CatalogController < ApplicationController
+﻿class CatalogController < ApplicationController
   def index
     @categories = Category.order(:name)
+    @available_sizes = Product::SIZE_OPTIONS
     @products = Product.visible
                         .in_category(params[:category_id])
                         .with_size(params[:size].presence)
@@ -13,3 +14,4 @@ class CatalogController < ApplicationController
                 end
   end
 end
+

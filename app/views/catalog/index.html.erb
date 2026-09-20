@@ -1,20 +1,69 @@
-<section class="hero"><p class="eyebrow">Новая коллекция</p><h1>Вещи, которые остаются.</h1><p>Спокойная база для дней, когда важно выглядеть собой.</p></section>
+﻿<section class="hero">
+  <p class="eyebrow">Новая коллекция</p>
+  <h1>Вещи, которые остаются.</h1>
+  <p>Спокойная база для дней, когда важно выглядеть собой.</p>
+</section>
 
-<div class="toolbar">
-  <%= form_with url: root_path, method: :get, class: "filters", local: true do |form| %>
-    <%= form.collection_select :category_id, @categories, :id, :name, { include_blank: "Все категории" }, { onchange: "this.form.submit()" } %>
-    <%= form.select :size, options_for_select(["S", "M", "L"], params[:size]), { include_blank: "Любой размер" }, { onchange: "this.form.submit()" } %>
-    <%= form.select :sort, options_for_select({ "Сначала новые" => "new", "Дешевле" => "price_asc", "Дороже" => "price_desc" }, params[:sort]), {}, { onchange: "this.form.submit()" } %>
-  <% end %>
-</div>
+<section class="catalog-section" aria-labelledby="catalog-title">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">Коллекция</p>
+      <h2 id="catalog-title">Выберите своё</h2>
+    </div>
+    <span class="result-count"><%= @products.size %> позиций</span>
+  </div>
 
-<div class="product-grid">
-  <% @products.each do |product| %>
-    <%= link_to product_path(product), class: "product-card" do %>
-      <div class="product-image"><%= image_tag product.image, alt: product.name if product.image.attached? %></div>
-      <strong><%= product.name %></strong>
-      <span><%= [product.color, product.sizes.join(" / ")].compact.join(" · ") %></span>
-      <b><%= number_to_currency(product.price, unit: "₽", format: "%n %u", precision: 0) %></b>
+  <nav class="category-tabs" aria-label="Категории товаров">
+    <%= link_to "Все", root_path(request.query_parameters.except("category_id")), class: (params[:category_id].blank? ? "active" : nil), aria: { current: ("page" if params[:category_id].blank?) } %>
+    <% @categories.each do |category| %>
+      <%= link_to category.name, root_path(request.query_parameters.merge("category_id" => category.id)), class: (params[:category_id].to_s == category.id.to_s ? "active" : nil), aria: { current: ("page" if params[:category_id].to_s == category.id.to_s) } %>
     <% end %>
+  </nav>
+
+  <div class="catalog-controls">
+    <div class="filter-panel">
+      <span class="control-label">Фильтры</span>
+      <%= form_with url: root_path, method: :get, class: "filter-form", local: true do |form| %>
+        <%= form.hidden_field :category_id, value: params[:category_id] if params[:category_id].present? %>
+        <%= form.select :size, options_for_select(@available_sizes, params[:size]), { include_blank: "Любой размер" }, { aria: { label: "Размер" }, onchange: "this.form.submit()" } %>
+        <%= form.select :max_price, options_for_select([["Любая цена", ""], ["До 5 000 ₽", 5000], ["До 8 000 ₽", 8000]], params[:max_price]), {}, { aria: { label: "Цена" }, onchange: "this.form.submit()" } %>
+      <% end %>
+    </div>
+
+    <%= form_with url: root_path, method: :get, class: "sort-form", local: true do |form| %>
+      <%= form.hidden_field :category_id, value: params[:category_id] if params[:category_id].present? %>
+      <%= form.hidden_field :size, value: params[:size] if params[:size].present? %>
+      <%= form.hidden_field :max_price, value: params[:max_price] if params[:max_price].present? %>
+      <span class="control-label">Сортировка</span>
+      <%= form.select :sort, options_for_select({ "Сначала новые" => "new", "Сначала дешевле" => "price_asc", "Сначала дороже" => "price_desc" }, params[:sort]), {}, { aria: { label: "Сортировка" }, onchange: "this.form.submit()" } %>
+    <% end %>
+  </div>
+
+  <% if @products.any? %>
+    <div class="product-grid" aria-live="polite">
+      <% @products.each do |product| %>
+        <%= link_to product_path(product), class: "product-card" do %>
+          <div class="product-image">
+            <% if product.gallery_attachments.any? %>
+              <%= image_tag product.gallery_attachments.first, alt: product.name %>
+            <% else %>
+              <span class="image-placeholder" aria-hidden="true"><%= product.name.first %></span>
+            <% end %>
+          </div>
+          <strong><%= product.name %></strong>
+          <span><%= [product.color, product.sizes.join(" / ")].compact.join(" · ") %></span>
+          <b><%= number_to_currency(product.price, unit: "₽", format: "%n %u", precision: 0) %></b>
+        <% end %>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="empty-state">
+      <h3>Ничего не нашли</h3>
+      <p>Попробуйте изменить фильтры или посмотреть всю коллекцию.</p>
+      <%= link_to "Сбросить фильтры", root_path, class: "secondary-button" %>
+    </div>
   <% end %>
-</div>
+</section>
+
+
+

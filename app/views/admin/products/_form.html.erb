@@ -1,12 +1,54 @@
-<%= form_with model: [:admin, product] do |form| %>
-  <% if product.errors.any? %><ul><% product.errors.full_messages.each { |message| %><li><%= message %></li><% } %></ul><% end %>
-  <%= form.text_field :name, placeholder: "Название", required: true %>
-  <%= form.text_area :description, placeholder: "Описание" %>
-  <%= form.text_field :color, placeholder: "Цвет" %>
-  <%= form.number_field :price, min: 0, step: 1, placeholder: "Цена", required: true %>
-  <%= form.collection_select :category_id, Category.order(:name), :id, :name, include_blank: "Категория" %>
-  <%= form.select :status, Product.statuses.keys.map { |status| [status, status] } %>
-  <%= form.text_field :sizes, value: product.sizes.join(","), name: "product[sizes][]", placeholder: "Размеры (S, M, L)" %>
-  <%= form.file_field :image %>
-  <%= form.submit "Сохранить", class: "primary" %>
+﻿<% form_url = product.persisted? ? admin_product_path(product) : admin_products_path %>
+<% form_method = product.persisted? ? :patch : :post %>
+<%= form_with url: form_url, method: form_method, scope: :product, class: "admin-form", multipart: true, local: true do |form| %>
+  <% if product.errors.any? %>
+    <div class="form-errors"><% product.errors.full_messages.each do |message| %><p><%= message %></p><% end %></div>
+  <% end %>
+  <%= form.label :name, "Название товара" %>
+  <%= form.text_field :name, maxlength: 120, placeholder: "Например, Футболка Essential", required: true %>
+  <%= form.label :description, "Описание" %>
+  <%= form.text_area :description, maxlength: 2000, placeholder: "Материал, посадка и особенности товара" %>
+  <div class="form-grid">
+    <div><%= form.label :color, "Цвет" %><%= form.text_field :color, maxlength: 50, placeholder: "Молочный" %></div>
+    <div><%= form.label :price, "Цена, ₽" %><%= form.number_field :price, min: 0, max: 999999, step: 1, placeholder: "2900", required: true %></div>
+  </div>
+  <%= form.label :category_id, "Категория" %>
+  <%= form.collection_select :category_id, Category.order(:name), :id, :name, { include_blank: "Выберите категорию" } %>
+  <%= text_field_tag "product[new_category_name]", params.dig(:product, :new_category_name), maxlength: 80, placeholder: "Или создайте новую категорию" %>
+  <p class="field-help">Если заполнить это поле, новая категория будет создана автоматически.</p>
+  <fieldset class="sizes-fieldset">
+    <legend>Размеры в наличии</legend>
+    <div class="size-options">
+      <% Product::SIZE_OPTIONS.each do |size| %>
+        <label><%= check_box_tag "product[sizes][]", size, product.sizes.include?(size), id: "product_size_#{size}" %><span><%= size %></span></label>
+      <% end %>
+    </div>
+    <%= hidden_field_tag "product[sizes][]", "" %>
+    <%= text_field_tag "product[sizes][]", (product.sizes - Product::SIZE_OPTIONS).join(", "), placeholder: "Другие размеры, например 40, 42" %>
+    <p class="field-help">Снимите размер, которого сейчас нет. Снятые размеры не показываются на витрине.</p>
+  </fieldset>
+  <%= form.label :status, "Статус" %>
+  <%= form.select :status, Product.statuses.keys.map { |status| [Product::STATUS_LABELS.fetch(status.to_sym), status] } %>
+  <%= form.label :images, "Фотографии" %>
+  <%= form.file_field :images, multiple: true, accept: "image/png,image/jpeg,image/webp" %>
+  <p class="field-help">До 10 МБ каждое. Допустимы JPG, PNG и WEBP.</p>
+  <%= form.submit "Сохранить товар", class: "primary" %>
+<% end %>
+
+<% if product.gallery_attachments.any? %>
+  <div class="admin-gallery">
+    <h3>Загруженные фотографии</h3>
+    <div class="admin-gallery-grid">
+      <% product.gallery_attachments.each do |attachment| %>
+        <div class="admin-gallery-item">
+          <%= image_tag attachment, alt: product.name %>
+          <% if attachment.name == "images" %>
+            <%= button_to "Удалить", delete_image_admin_product_path(product, attachment_id: attachment.id), method: :delete, class: "table-action-button danger", form: { data: { turbo: false } } %>
+          <% else %>
+            <%= button_to "Удалить", delete_image_admin_product_path(product), method: :delete, class: "table-action-button danger", form: { data: { turbo: false } } %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </div>
 <% end %>

@@ -1,14 +1,22 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ru">
   <head>
+    <meta charset="utf-8">
     <title>LINE objects</title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <%= csrf_meta_tags %>
-    <%= csp_meta_tag %>
-    <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
+
+
+    <%= stylesheet_link_tag "/application.css" %>
   </head>
   <body>
-    <header class="site-header"><%= link_to "LINE objects", root_path, class: "brand" %><%= link_to "Админ-панель", admin_products_path, class: "admin-link" %></header>
+    <header class="site-header">
+      <%= link_to "LINE objects", root_path, class: "brand" %>
+      <%= link_to "Админ-панель", admin_products_path, class: "admin-link" %>
+    </header>
     <main class="container"><%= yield %></main>
   </body>
 </html>
+
+
+
+

@@ -1,6 +1,6 @@
-module Admin
+﻿module Admin
   class ProductsController < ApplicationController
-    before_action :set_product, only: %i[show edit update destroy]
+    before_action :set_product, only: %i[show edit update destroy publish archive delete_image]
 
     def index
       @products = Product.includes(:category).order(created_at: :desc)
@@ -14,6 +14,7 @@ module Admin
 
     def create
       @product = Product.new(product_params)
+      assign_category_from_form
       if @product.save
         redirect_to admin_products_path, notice: "Товар сохранён."
       else
@@ -24,16 +25,39 @@ module Admin
     def edit; end
 
     def update
-      if @product.update(product_params)
+      @product.assign_attributes(product_params)
+      assign_category_from_form
+      if @product.save
         redirect_to admin_products_path, notice: "Товар обновлён."
       else
         render :edit, status: :unprocessable_entity
       end
     end
 
+    def publish
+      @product.update!(status: :published)
+      redirect_to admin_products_path, notice: "Товар опубликован на витрине."
+    end
+
+    def archive
+      @product.update!(status: :archived)
+      redirect_to admin_products_path, notice: "Товар отправлен в архив."
+    end
+
     def destroy
-      @product.destroy
+      @product.destroy!
       redirect_to admin_products_path, notice: "Товар удалён."
+    end
+
+    def delete_image
+      if params[:attachment_id].present?
+        @product.images.attachments.find(params[:attachment_id]).purge
+      elsif @product.image.attached?
+        @product.image.purge
+      end
+      redirect_to edit_admin_product_path(@product), notice: "Изображение удалено."
+    rescue ActiveRecord::RecordNotFound
+      redirect_to edit_admin_product_path(@product), alert: "Изображение уже удалено."
     end
 
     private
@@ -43,7 +67,24 @@ module Admin
     end
 
     def product_params
-      params.require(:product).permit(:name, :description, :color, :price, :status, :category_id, :image, sizes: [])
+      permitted = params.require(:product).permit(:name, :description, :color, :price, :status, :category_id, :image, images: [], sizes: [])
+      # Пустое поле загрузки не должно заменять уже сохранённые фотографии.
+      uploaded_images = Array(permitted[:images]).select { |file| file.respond_to?(:original_filename) && file.original_filename.present? }
+      if uploaded_images.empty?
+        permitted.delete(:images)
+      else
+        permitted[:images] = uploaded_images
+      end
+      permitted.delete(:image) unless permitted[:image].respond_to?(:original_filename) && permitted[:image].original_filename.present?
+      permitted
+    end
+
+    def assign_category_from_form
+      category_name = params.dig(:product, :new_category_name).to_s.strip
+      return if category_name.blank?
+      @product.category = Category.find_or_create_by!(name: category_name)
     end
   end
 end
+
+
