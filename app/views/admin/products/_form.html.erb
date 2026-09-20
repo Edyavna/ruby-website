@@ -1,0 +1,12 @@
+<%= form_with model: [:admin, product] do |form| %>
+  <% if product.errors.any? %><ul><% product.errors.full_messages.each { |message| %><li><%= message %></li><% } %></ul><% end %>
+  <%= form.text_field :name, placeholder: "Название", required: true %>
+  <%= form.text_area :description, placeholder: "Описание" %>
+  <%= form.text_field :color, placeholder: "Цвет" %>
+  <%= form.number_field :price, min: 0, step: 1, placeholder: "Цена", required: true %>
+  <%= form.collection_select :category_id, Category.order(:name), :id, :name, include_blank: "Категория" %>
+  <%= form.select :status, Product.statuses.keys.map { |status| [status, status] } %>
+  <%= form.text_field :sizes, value: product.sizes.join(","), name: "product[sizes][]", placeholder: "Размеры (S, M, L)" %>
+  <%= form.file_field :image %>
+  <%= form.submit "Сохранить", class: "primary" %>
+<% end %>

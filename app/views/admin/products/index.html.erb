@@ -1,0 +1,5 @@
+<div class="admin-heading"><h1>Товары</h1><%= link_to "Добавить товар", new_admin_product_path, class: "primary button" %></div>
+<% if notice %><p class="notice"><%= notice %></p><% end %>
+<table><thead><tr><th>Название</th><th>Цена</th><th>Статус</th><th></th></tr></thead><tbody>
+  <% @products.each do |product| %><tr><td><%= product.name %></td><td><%= number_to_currency(product.price, unit: "₽", precision: 0) %></td><td><%= product.status %></td><td><%= link_to "Изменить", edit_admin_product_path(product) %> · <%= link_to "Удалить", admin_product_path(product), data: { turbo_method: :delete, turbo_confirm: "Удалить товар?" } %></td></tr><% end %>
+</tbody></table>

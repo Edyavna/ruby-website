@@ -1,0 +1,15 @@
+class CatalogController < ApplicationController
+  def index
+    @categories = Category.order(:name)
+    @products = Product.visible
+                        .in_category(params[:category_id])
+                        .with_size(params[:size].presence)
+                        .under_price(params[:max_price].presence)
+
+    @products = case params[:sort]
+                when "price_asc" then @products.order(price: :asc)
+                when "price_desc" then @products.order(price: :desc)
+                else @products
+                end
+  end
+end

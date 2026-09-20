@@ -1,0 +1,10 @@
+<p><%= link_to "← Назад к каталогу", root_path %></p>
+<article class="detail">
+  <div class="product-image large"><%= image_tag @product.image, alt: @product.name if @product.image.attached? %></div>
+  <h1><%= @product.name %></h1>
+  <p class="muted"><%= @product.color %> · <%= @product.description.presence || "Свободный силуэт для каждого дня." %></p>
+  <p class="price"><%= number_to_currency(@product.price, unit: "₽", format: "%n %u", precision: 0) %></p>
+  <p>Размеры: <%= @product.sizes.join(" / ") %></p>
+  <button class="primary" type="button">Уточнить наличие</button>
+  <!-- TODO: replace with Telegram contact/deep-link integration. -->
+</article>

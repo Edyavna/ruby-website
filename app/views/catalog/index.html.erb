@@ -1,0 +1,20 @@
+<section class="hero"><p class="eyebrow">Новая коллекция</p><h1>Вещи, которые остаются.</h1><p>Спокойная база для дней, когда важно выглядеть собой.</p></section>
+
+<div class="toolbar">
+  <%= form_with url: root_path, method: :get, class: "filters", local: true do |form| %>
+    <%= form.collection_select :category_id, @categories, :id, :name, { include_blank: "Все категории" }, { onchange: "this.form.submit()" } %>
+    <%= form.select :size, options_for_select(["S", "M", "L"], params[:size]), { include_blank: "Любой размер" }, { onchange: "this.form.submit()" } %>
+    <%= form.select :sort, options_for_select({ "Сначала новые" => "new", "Дешевле" => "price_asc", "Дороже" => "price_desc" }, params[:sort]), {}, { onchange: "this.form.submit()" } %>
+  <% end %>
+</div>
+
+<div class="product-grid">
+  <% @products.each do |product| %>
+    <%= link_to product_path(product), class: "product-card" do %>
+      <div class="product-image"><%= image_tag product.image, alt: product.name if product.image.attached? %></div>
+      <strong><%= product.name %></strong>
+      <span><%= [product.color, product.sizes.join(" / ")].compact.join(" · ") %></span>
+      <b><%= number_to_currency(product.price, unit: "₽", format: "%n %u", precision: 0) %></b>
+    <% end %>
+  <% end %>
+</div>
