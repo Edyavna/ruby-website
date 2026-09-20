@@ -1,0 +1,454 @@
+﻿<div id="tg-line" aria-label="Витрина Telegram Mini App">
+  <style>
+    #tg-line {
+      font:
+        14px Arial,
+        sans-serif;
+      color: light-dark(#242820, #ecefe8);
+      --paper: light-dark(#faf9f5, #22261f);
+      --soft: light-dark(#eeeee6, #34392f);
+      --muted: light-dark(#707767, #bdc6b3);
+      --ink: light-dark(#263020, #e2ebda);
+    }
+    #tg-line * {
+      box-sizing: border-box;
+    }
+    #tg-line .phone {
+      max-width: 390px;
+      margin: auto;
+      background: var(--paper);
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid var(--soft);
+    }
+    #tg-line header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 17px;
+      background: var(--soft);
+      font-size: 13px;
+    }
+    #tg-line header small {
+      display: block;
+      text-align: center;
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    #tg-line main {
+      padding: 24px 18px;
+    }
+    #tg-line .brand {
+      letter-spacing: 6px;
+      font-size: 28px;
+    }
+    #tg-line h2 {
+      font-size: 29px;
+      line-height: 1.12;
+      letter-spacing: -1px;
+      font-weight: 400;
+      margin: 26px 0 10px;
+    }
+    #tg-line p {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    #tg-line button,
+    #tg-line select {
+      font: inherit;
+      min-height: 44px;
+      cursor: pointer;
+      color: inherit;
+      background: transparent;
+      border: 0;
+    }
+    #tg-line nav {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+    #tg-line nav button {
+      font-size: 12px;
+      border-radius: 22px;
+      padding: 0 13px;
+      background: var(--soft);
+    }
+    #tg-line nav .active {
+      background: var(--ink);
+      color: var(--paper);
+    }
+    #tg-line .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 10px 0 17px;
+      border-bottom: 1px solid var(--soft);
+      font-size: 12px;
+    }
+    #tg-line select {
+      background: var(--paper);
+      max-width: 165px;
+    }
+    #tg-line .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px 12px;
+    }
+    #tg-line .product {
+      padding: 0;
+      text-align: left;
+      min-width: 0;
+    }
+    #tg-line .art {
+      height: 188px;
+      background: var(--soft);
+      border-radius: var(--radius, 4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #tg-line .cloth {
+      width: 108px;
+      height: 132px;
+      background: var(--cloth);
+      clip-path: polygon(
+        28% 0,
+        40% 5%,
+        60% 5%,
+        72% 0,
+        100% 20%,
+        86% 43%,
+        74% 35%,
+        78% 100%,
+        22% 100%,
+        26% 35%,
+        14% 43%,
+        0 20%
+      );
+    }
+    #tg-line .cloth:after {
+      content: "";
+      display: block;
+      height: 100%;
+      background: linear-gradient(
+        95deg,
+        transparent,
+        #ffffff25,
+        transparent,
+        #00000012,
+        transparent
+      );
+    }
+    #tg-line .pants {
+      width: 82px;
+      height: 142px;
+      clip-path: polygon(
+        8% 0,
+        92% 0,
+        100% 100%,
+        60% 100%,
+        50% 35%,
+        40% 100%,
+        0 100%
+      );
+    }
+    #tg-line .name {
+      display: block;
+      font-size: 13px;
+      margin: 11px 0 6px;
+    }
+    #tg-line .meta {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      margin-bottom: 8px;
+    }
+    #tg-line .footer {
+      font-size: 9px;
+      letter-spacing: 2px;
+      text-align: center;
+      margin-top: 30px;
+      color: var(--muted);
+    }
+    #tg-line .filters {
+      background: var(--soft);
+      padding: 15px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+    #tg-line label {
+      display: block;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+    #tg-line .primary {
+      display: block;
+      width: 100%;
+      background: var(--ink);
+      color: var(--paper);
+      border-radius: 8px;
+      margin-top: 12px;
+    }
+    #tg-line .detail .art {
+      height: 290px;
+    }
+    #tg-line .detail .cloth {
+      transform: scale(1.6);
+    }
+    #tg-line .sizes {
+      display: flex;
+      gap: 8px;
+      margin: 16px 0;
+    }
+    #tg-line .sizes button {
+      border: 1px solid var(--muted);
+      border-radius: 5px;
+      width: 46px;
+    }
+    #tg-line .sizes .active {
+      background: var(--ink);
+      color: var(--paper);
+    }
+    #tg-line [hidden] {
+      display: none !important;
+    }
+  </style>
+  <div class="phone">
+    <header>
+      <button id="line-back" disabled>Закрыть</button>
+      <div>LINE / store<small>мини-приложение</small></div>
+      <span>•••</span>
+    </header>
+    <main id="line-body"></main>
+  </div>
+  <script>
+    (() => {
+      const root = document.getElementById("tg-line"),
+        body = root.querySelector("#line-body");
+      const items = [
+        {
+          id: 1,
+          n: "Футболка Essential",
+          c: "Футболки",
+          color: "Молочный",
+          paint: "#d7d0bf",
+          p: 2900,
+          s: ["S", "M", "L"],
+        },
+        {
+          id: 2,
+          n: "Рубашка Relaxed",
+          c: "Рубашки",
+          color: "Шалфей",
+          paint: "#87937c",
+          p: 6400,
+          s: ["S", "M"],
+        },
+        {
+          id: 3,
+          n: "Брюки Straight",
+          c: "Брюки",
+          color: "Графит",
+          paint: "#525950",
+          p: 7900,
+          s: ["M", "L"],
+        },
+        {
+          id: 4,
+          n: "Футболка Heavy",
+          c: "Футболки",
+          color: "Какао",
+          paint: "#958071",
+          p: 3600,
+          s: ["S", "L"],
+        },
+      ];
+      let state = {
+        category: "Все",
+        sort: "new",
+        size: "",
+        max: 99999,
+        item: null,
+        chosen: "",
+        filters: false,
+      };
+      const saved = window.openai?.widgetState?.modelContent;
+      if (saved) state = { ...state, ...saved };
+      function save() {
+        window.openai
+          ?.setWidgetState?.({ modelContent: state, privateContent: null })
+          ?.catch(() => {});
+      }
+      const money = (n) => n.toLocaleString("ru-RU") + " ₽";
+      const art = (p) =>
+        '<div class="art"><div aria-label="Условное изображение одежды" class="cloth ' +
+        (p.c === "Брюки" ? "pants" : "") +
+        '" style="--cloth:' +
+        p.paint +
+        '"></div></div>';
+      function render() {
+        const p = items.find((x) => x.id === state.item),
+          back = root.querySelector("#line-back");
+        back.disabled = !p;
+        back.textContent = p ? "‹ Назад" : "Закрыть";
+        if (p) {
+          body.innerHTML =
+            '<section class="detail">' +
+            art(p) +
+            "<h2>" +
+            p.n +
+            "</h2>" +
+            money(p.p) +
+            "<p>" +
+            p.color +
+            ' · Свободный силуэт<br>База на каждый день.</p><p>Выберите размер</p><div class="sizes">' +
+            p.s
+              .map(
+                (x) =>
+                  '<button data-size="' +
+                  x +
+                  '" class="' +
+                  (state.chosen === x ? "active" : "") +
+                  '" aria-pressed="' +
+                  (state.chosen === x) +
+                  '">' +
+                  x +
+                  "</button>",
+              )
+              .join("") +
+            '</div><button class="primary" id="contact">Уточнить у магазина</button><p id="status" aria-live="polite"></p></section>';
+          body.querySelectorAll("[data-size]").forEach(
+            (b) =>
+              (b.onclick = () => {
+                state.chosen = b.dataset.size;
+                render();
+                save();
+              }),
+          );
+          body.querySelector("#contact").onclick = () =>
+            (body.querySelector("#status").textContent =
+              "В готовом приложении откроется чат магазина" +
+              (state.chosen ? " · размер " + state.chosen : "") +
+              ".");
+          return;
+        }
+        let list = items.filter(
+          (x) =>
+            (state.category === "Все" || x.c === state.category) &&
+            (!state.size || x.s.includes(state.size)) &&
+            x.p <= state.max,
+        );
+        if (state.sort !== "new")
+          list.sort((a, b) => (state.sort === "asc" ? a.p - b.p : b.p - a.p));
+        body.innerHTML =
+          '<div class="brand">LINE</div><h2>Меньше вещей.<br>Больше сочетаний.</h2><p>Спокойная база на каждый день.</p><nav aria-label="Категории">' +
+          ["Все", "Футболки", "Рубашки", "Брюки"]
+            .map(
+              (x) =>
+                '<button data-cat="' +
+                x +
+                '" class="' +
+                (state.category === x ? "active" : "") +
+                '" aria-pressed="' +
+                (state.category === x) +
+                '">' +
+                x +
+                "</button>",
+            )
+            .join("") +
+          '</nav><div class="toolbar"><button id="filters">Фильтры' +
+          (state.size || state.max < 99999 ? " •" : "") +
+          '</button><select id="sort" aria-label="Сортировка"><option value="new">По новизне</option><option value="asc">Сначала дешевле</option><option value="desc">Сначала дороже</option></select></div><section class="filters" ' +
+          (state.filters ? "" : "hidden") +
+          '><label>Размер <select id="size"><option value="">Любой</option><option>S</option><option>M</option><option>L</option></select></label><label>Цена <select id="budget"><option value="99999">Любая</option><option value="5000">До 5 000 ₽</option><option value="8000">До 8 000 ₽</option></select></label><button class="primary" id="apply">Показать товары</button></section><div class="grid" aria-live="polite">' +
+          (list.length
+            ? list
+                .map(
+                  (x) =>
+                    '<button class="product" data-item="' +
+                    x.id +
+                    '">' +
+                    art(x) +
+                    '<span class="name">' +
+                    x.n +
+                    '</span><span class="meta">' +
+                    x.color +
+                    " · " +
+                    x.s.join(" / ") +
+                    "</span>" +
+                    money(x.p) +
+                    "</button>",
+                )
+                .join("")
+            : "<p>Нет товаров. Измените фильтры.</p>") +
+          '</div><div class="footer">ВЕЩИ, К КОТОРЫМ ВОЗВРАЩАЕШЬСЯ</div>';
+        body.querySelector("#sort").value = state.sort;
+        body.querySelector("#size").value = state.size;
+        body.querySelector("#budget").value = String(state.max);
+        body.querySelector("#sort").onchange = (e) => {
+          state.sort = e.target.value;
+          render();
+          save();
+        };
+        body.querySelector("#filters").onclick = () => {
+          state.filters = !state.filters;
+          render();
+          save();
+        };
+        body.querySelector("#apply").onclick = () => {
+          state.size = body.querySelector("#size").value;
+          state.max = Number(body.querySelector("#budget").value);
+          state.filters = false;
+          render();
+          save();
+        };
+        body.querySelectorAll("[data-cat]").forEach(
+          (b) =>
+            (b.onclick = () => {
+              state.category = b.dataset.cat;
+              render();
+              save();
+            }),
+        );
+        body.querySelectorAll("[data-item]").forEach(
+          (b) =>
+            (b.onclick = () => {
+              state.item = Number(b.dataset.item);
+              state.chosen = "";
+              render();
+              save();
+            }),
+        );
+      }
+      root.querySelector("#line-back").onclick = () => {
+        state.item = null;
+        render();
+        save();
+      };
+      window.addEventListener("openai:set_globals", (e) => {
+        const s = e.detail?.globals?.widgetState?.modelContent;
+        if (s) {
+          state = { ...state, ...s };
+          render();
+        }
+      });
+      render();
+      if (globalThis.Tweak) {
+        const d = { radius: 4 };
+        const t = new Tweak({
+          container: root,
+          onChange: () => root.style.setProperty("--radius", d.radius + "px"),
+        });
+        t.addSlider(d, "radius", {
+          label: "Скругление карточек",
+          min: 0,
+          max: 22,
+          unit: "px",
+        });
+      }
+    })();
+  </script>
+</div>
