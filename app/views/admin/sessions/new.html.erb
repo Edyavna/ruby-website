@@ -1,0 +1,17 @@
+﻿<section class="auth-card">
+  <p class="eyebrow">Администрирование</p>
+  <h1>Вход в админ-панель</h1>
+  <p class="helper-text">Используйте учётные данные администратора магазина.</p>
+
+  <%= form_with url: admin_login_path, scope: :admin_login, class: "auth-form" do |form| %>
+    <div>
+      <%= form.label :email, "Email" %>
+      <%= form.email_field :email, required: true, autocomplete: "username", autofocus: true %>
+    </div>
+    <div>
+      <%= form.label :password, "Пароль" %>
+      <%= form.password_field :password, required: true, autocomplete: "current-password" %>
+    </div>
+    <%= form.submit "Войти", class: "button" %>
+  <% end %>
+</section>

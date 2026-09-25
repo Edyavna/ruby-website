@@ -1,5 +1,5 @@
 ﻿module Admin
-  class ProductsController < ApplicationController
+  class ProductsController < BaseController
     before_action :set_product, only: %i[show edit update destroy publish archive delete_image]
 
     def index

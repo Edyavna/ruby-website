@@ -3,6 +3,7 @@ source "https://rubygems.org"
 gem "rails", "~> 8.0"
 gem "pg", ">= 1.5"
 gem "puma", ">= 6.0"
+gem "bcrypt", "~> 3.1"
 group :development, :test do
   gem "debug"
 end

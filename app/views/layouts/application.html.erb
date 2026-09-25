@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ru">
   <head>
     <meta charset="utf-8">
@@ -11,12 +11,23 @@
   <body>
     <header class="site-header">
       <%= link_to "LINE objects", root_path, class: "brand" %>
-      <%= link_to "Админ-панель", admin_products_path, class: "admin-link" %>
+      <nav class="site-nav" aria-label="Основная навигация">
+        <% if admin_signed_in? %>
+          <%= link_to "Админ-панель", admin_products_path, class: "admin-link" %>
+          <%= button_to "Выйти", admin_logout_path, method: :delete, class: "admin-link logout-link" %>
+        <% else %>
+          <%= link_to "Войти", admin_login_path, class: "admin-link" %>
+        <% end %>
+      </nav>
     </header>
-    <main class="container"><%= yield %></main>
+    <main class="container">
+      <% if notice.present? %>
+        <p class="flash flash-notice" role="status"><%= notice %></p>
+      <% end %>
+      <% if alert.present? %>
+        <p class="flash flash-alert" role="alert"><%= alert %></p>
+      <% end %>
+      <%= yield %>
+    </main>
   </body>
 </html>
-
-
-
-

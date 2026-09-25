@@ -1,4 +1,4 @@
-﻿require_relative "boot"
+require_relative "boot"
 
 require "rails"
 require "active_model/railtie"
@@ -17,9 +17,7 @@ module TgStore
     config.i18n.default_locale = :ru
     config.i18n.available_locales = %i[ru en]
     # Меняем ключ при разработке, чтобы старые поврежденные cookies не ломали формы.
-    config.session_store :cookie_store, key: "_tg_store_session_v2"
+    config.session_store :cookie_store, key: "_tg_store_session_v2", secure: Rails.env.production?, httponly: true, same_site: :lax
   end
 end
-
-
 

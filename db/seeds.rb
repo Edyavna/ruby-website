@@ -1,3 +1,9 @@
+if ENV['ADMIN_EMAIL'].present? && ENV['ADMIN_PASSWORD'].present?
+  admin = AdminUser.find_or_initialize_by(email: ENV['ADMIN_EMAIL'])
+  admin.password = ENV['ADMIN_PASSWORD'] if admin.new_record?
+  admin.save!
+end
+
 tops = Category.find_or_create_by!(name: "Футболки")
 shirts = Category.find_or_create_by!(name: "Рубашки")
 pants = Category.find_or_create_by!(name: "Брюки")
