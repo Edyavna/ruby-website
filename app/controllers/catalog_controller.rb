@@ -8,8 +8,8 @@
                         .under_price(params[:max_price].presence)
 
     @products = case params[:sort]
-                when "price_asc" then @products.order(price: :asc)
-                when "price_desc" then @products.order(price: :desc)
+                when "price_asc" then @products.reorder(price: :asc)
+                when "price_desc" then @products.reorder(price: :desc)
                 else @products
                 end
   end
