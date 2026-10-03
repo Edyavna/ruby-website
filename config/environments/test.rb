@@ -5,4 +5,5 @@ Rails.application.configure do
   config.eager_load = false
   config.active_storage.service = :local
   config.action_controller.perform_caching = false
+  config.cache_store = :memory_store
 end

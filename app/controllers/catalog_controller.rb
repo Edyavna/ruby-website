@@ -2,16 +2,45 @@
   def index
     @categories = Category.order(:name)
     @available_sizes = Product::SIZE_OPTIONS
+    @selected_sizes = filter_values(params[:sizes].presence || params[:size]) & @available_sizes
+    @available_colors = Product.visible.reorder(:color).where.not(color: [nil, ""]).distinct.pluck(:color)
+    @selected_colors = filter_values(params[:colors]) & @available_colors
+    @min_price = price_parameter(:min_price)
+    @max_price = price_parameter(:max_price)
+    @min_price, @max_price = @max_price, @min_price if @min_price && @max_price && @min_price > @max_price
+    @price_limit = [Product.visible.maximum(:price).to_f.ceil, @min_price.to_f.ceil, @max_price.to_f.ceil, 1].max
+    @search_query = Product.normalize_search_query(params[:q])
+    @featured_product = Product.visible.joins(:images_attachments).first || Product.visible.joins(:image_attachment).first
     @products = Product.visible
+                        .search(@search_query)
+                        .includes(:category)
                         .in_category(params[:category_id])
-                        .with_size(params[:size].presence)
-                        .under_price(params[:max_price].presence)
+                        .with_sizes(@selected_sizes)
+                        .with_colors(@selected_colors)
+                        .above_price(@min_price)
+                        .under_price(@max_price)
 
     @products = case params[:sort]
                 when "price_asc" then @products.reorder(price: :asc)
                 when "price_desc" then @products.reorder(price: :desc)
                 else @products
                 end
+  end
+
+  private
+
+  def filter_values(value)
+    return [value] if value.is_a?(String)
+    return value.grep(String) if value.is_a?(Array)
+
+    []
+  end
+
+  def price_parameter(key)
+    value = params[key]
+    return unless value.is_a?(String) && value.match?(/\A\d+(?:\.\d{1,2})?\z/)
+
+    [value.to_d, 999_999.99.to_d].min
   end
 end
 

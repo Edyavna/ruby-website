@@ -3,7 +3,8 @@
     before_action :set_product, only: %i[show edit update destroy publish archive delete_image]
 
     def index
-      @products = Product.includes(:category).order(created_at: :desc)
+      @search_query = Product.normalize_search_query(params[:q])
+      @products = Product.search(@search_query).includes(:category).order(created_at: :desc)
     end
 
     def show; end
@@ -16,7 +17,7 @@
       @product = Product.new(product_params)
       assign_category_from_form
       if @product.save
-        redirect_to admin_products_path, notice: "Товар сохранён."
+        redirect_to products_list_path, notice: "Товар сохранён."
       else
         render :new, status: :unprocessable_entity
       end
@@ -28,7 +29,7 @@
       @product.assign_attributes(product_params)
       assign_category_from_form
       if @product.save
-        redirect_to admin_products_path, notice: "Товар обновлён."
+        redirect_to products_list_path, notice: "Товар обновлён."
       else
         render :edit, status: :unprocessable_entity
       end
@@ -36,17 +37,17 @@
 
     def publish
       @product.update!(status: :published)
-      redirect_to admin_products_path, notice: "Товар опубликован на витрине."
+      redirect_to products_list_path, notice: "Товар опубликован на витрине."
     end
 
     def archive
       @product.update!(status: :archived)
-      redirect_to admin_products_path, notice: "Товар отправлен в архив."
+      redirect_to products_list_path, notice: "Товар отправлен в архив."
     end
 
     def destroy
       @product.destroy!
-      redirect_to admin_products_path, notice: "Товар удалён."
+      redirect_to products_list_path, notice: "Товар удалён."
     end
 
     def delete_image
@@ -55,12 +56,16 @@
       elsif @product.image.attached?
         @product.image.purge
       end
-      redirect_to edit_admin_product_path(@product), notice: "Изображение удалено."
+      redirect_to edit_admin_product_path(@product, q: Product.normalize_search_query(params[:q]).presence), notice: "Изображение удалено."
     rescue ActiveRecord::RecordNotFound
-      redirect_to edit_admin_product_path(@product), alert: "Изображение уже удалено."
+      redirect_to edit_admin_product_path(@product, q: Product.normalize_search_query(params[:q]).presence), alert: "Изображение уже удалено."
     end
 
     private
+
+    def products_list_path
+      admin_products_path(q: Product.normalize_search_query(params[:q]).presence)
+    end
 
     def set_product
       @product = Product.find(params[:id])

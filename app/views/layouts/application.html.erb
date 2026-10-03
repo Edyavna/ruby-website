@@ -2,25 +2,36 @@
 <html lang="ru">
   <head>
     <meta charset="utf-8">
-    <title>LINE objects</title>
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-
-
+    <title><%= store_name %></title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+    <meta name="theme-color" content="#f7f6f2">
+    <meta name="color-scheme" content="light">
+    <%= csrf_meta_tags %>
     <%= stylesheet_link_tag "/application.css" %>
+    <script src="/application.js" defer></script>
   </head>
   <body>
+    <a class="skip-link" href="#main-content">Перейти к содержимому</a>
     <header class="site-header">
-      <%= link_to "LINE objects", root_path, class: "brand" %>
+      <%= link_to store_name, root_path, class: "brand" %>
       <nav class="site-nav" aria-label="Основная навигация">
         <% if admin_signed_in? %>
-          <%= link_to "Админ-панель", admin_products_path, class: "admin-link" %>
-          <%= button_to "Выйти", admin_logout_path, method: :delete, class: "admin-link logout-link" %>
+          <% if controller_path.start_with?("admin/") %>
+            <%= link_to "К товарам", root_path, class: "nav-link" %>
+          <% else %>
+            <%= link_to "Управление", admin_products_path, class: "nav-link" %>
+          <% end %>
+          <%= button_to "Выйти", admin_logout_path, method: :delete, class: "nav-link logout-link" %>
+        <% elsif controller_path.start_with?("admin/") %>
+          <%= link_to "На витрину ↗", root_path, class: "nav-link" %>
+        <% elsif store_telegram_url %>
+          <%= link_to "Telegram ↗", store_telegram_url, class: "nav-link", target: "_blank", rel: "noopener" %>
         <% else %>
-          <%= link_to "Войти", admin_login_path, class: "admin-link" %>
+          <span class="header-caption">Отобрано с вниманием</span>
         <% end %>
       </nav>
     </header>
-    <main class="container">
+    <main class="container" id="main-content">
       <% if notice.present? %>
         <p class="flash flash-notice" role="status"><%= notice %></p>
       <% end %>
@@ -29,5 +40,10 @@
       <% end %>
       <%= yield %>
     </main>
+    <footer class="site-footer">
+      <span><%= store_name %></span>
+      <span>Меньше вещей. Больше смысла.</span>
+      <%= link_to "Для администратора", admin_login_path, class: "footer-link" unless admin_signed_in? %>
+    </footer>
   </body>
 </html>

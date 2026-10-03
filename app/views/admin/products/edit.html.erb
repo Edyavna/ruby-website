@@ -1,3 +1,9 @@
-﻿<p><%= link_to "← Назад к товарам", admin_products_path, class: "back-link" %></p>
-<h1>Редактирование товара</h1>
+<%= link_to "← Назад к товарам", admin_products_return_path, class: "back-link" %>
+<div class="admin-heading">
+  <div>
+    <p class="eyebrow">Управление коллекцией</p>
+    <h1>Редактирование товара</h1>
+    <p class="muted"><%= @product.name %></p>
+  </div>
+</div>
 <%= render "form", product: @product %>

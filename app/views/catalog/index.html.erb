@@ -1,69 +1,196 @@
-﻿<section class="hero">
-  <p class="eyebrow">Новая коллекция</p>
-  <h1>Вещи, которые остаются.</h1>
-  <p>Спокойная база для дней, когда важно выглядеть собой.</p>
+﻿<section class="hero" aria-labelledby="collection-title">
+  <div class="hero-copy">
+    <p class="eyebrow">Избранное на каждый день</p>
+    <h1 id="collection-title">Вещи, которые<br>не меняются</h1>
+    <p class="hero-description">Спокойные силуэты. Продуманные детали.<br>Ваша новая повседневность.</p>
+    <a href="#catalog-title" class="text-link" data-scroll-to-catalog>Смотреть коллекцию <span aria-hidden="true">↗</span></a>
+  </div>
+  <% if @featured_product %>
+    <%= link_to product_path(@featured_product, catalog: catalog_parameters), class: "hero-visual", aria: { label: @featured_product.name } do %>
+      <%= image_tag @featured_product.gallery_attachments.first, alt: @featured_product.name, fetchpriority: "high" %>
+      <span class="hero-image-label"><%= @featured_product.name %> <span aria-hidden="true">↗</span></span>
+    <% end %>
+  <% else %>
+    <div class="hero-note" aria-hidden="true">
+      <span class="hero-monogram"><%= store_name.first %>.</span>
+      <span>Objects for everyday living</span>
+    </div>
+  <% end %>
 </section>
 
 <section class="catalog-section" aria-labelledby="catalog-title">
   <div class="section-heading">
     <div>
-      <p class="eyebrow">Коллекция</p>
-      <h2 id="catalog-title">Выберите своё</h2>
+      <p class="eyebrow">Ваш гардероб, без лишнего</p>
+      <h2 id="catalog-title">Коллекция</h2>
     </div>
-    <span class="result-count"><%= @products.size %> позиций</span>
+    <span class="result-count" data-result-count role="status" aria-live="polite" aria-atomic="true"><%= product_count_label(@products.size) %></span>
   </div>
 
+  <%= render "shared/product_search", search_url: root_path, search_url_with_context: root_path(catalog_parameters.except("q")), context: catalog_parameters.except("q"), query: @search_query, input_id: "catalog-search" %>
+
   <nav class="category-tabs" aria-label="Категории товаров">
-    <%= link_to "Все", root_path(request.query_parameters.except("category_id")), class: (params[:category_id].blank? ? "active" : nil), aria: { current: ("page" if params[:category_id].blank?) } %>
+    <%= link_to "Все", root_path(catalog_parameters.except("category_id")), class: (params[:category_id].blank? ? "active" : nil), aria: { current: ("page" if params[:category_id].blank?) }, data: { preserve_catalog_scroll: true } %>
     <% @categories.each do |category| %>
-      <%= link_to category.name, root_path(request.query_parameters.merge("category_id" => category.id)), class: (params[:category_id].to_s == category.id.to_s ? "active" : nil), aria: { current: ("page" if params[:category_id].to_s == category.id.to_s) } %>
+      <%= link_to category.name, root_path(catalog_parameters.merge("category_id" => category.id)), class: (params[:category_id].to_s == category.id.to_s ? "active" : nil), aria: { current: ("page" if params[:category_id].to_s == category.id.to_s) }, data: { preserve_catalog_scroll: true } %>
     <% end %>
   </nav>
 
+  <% active_filters = @selected_sizes.size + @selected_colors.size + [@min_price, @max_price].count(&:present?) %>
   <div class="catalog-controls">
-    <div class="filter-panel">
-      <span class="control-label">Фильтры</span>
-      <%= form_with url: root_path, method: :get, class: "filter-form", local: true do |form| %>
+    <button class="secondary-button filter-trigger" type="button" data-open-filters hidden aria-haspopup="dialog" aria-controls="filter-dialog">
+      <span aria-hidden="true">☷</span>
+      Фильтры<%= " · #{active_filters}" if active_filters.positive? %>
+    </button>
+    <div class="filter-panel" data-filter-panel>
+      <%= form_with url: root_path, method: :get, class: "filter-form", local: true, html: { data: { preserve_catalog_scroll: true } } do |form| %>
         <%= form.hidden_field :category_id, value: params[:category_id] if params[:category_id].present? %>
-        <%= form.select :size, options_for_select(@available_sizes, params[:size]), { include_blank: "Любой размер" }, { aria: { label: "Размер" }, onchange: "this.form.submit()" } %>
-        <%= form.select :max_price, options_for_select([["Любая цена", ""], ["До 5 000 ₽", 5000], ["До 8 000 ₽", 8000]], params[:max_price]), {}, { aria: { label: "Цена" }, onchange: "this.form.submit()" } %>
+        <%= form.hidden_field :sort, value: params[:sort] if params[:sort].present? %>
+        <%= form.hidden_field :q, value: @search_query if @search_query.present? %>
+        <div class="filter-fields">
+          <fieldset class="filter-group">
+            <legend>Размер</legend>
+            <p class="filter-hint">Можно выбрать несколько</p>
+            <div class="filter-options">
+              <% @available_sizes.each do |size| %>
+                <label class="filter-option">
+                  <%= check_box_tag "sizes[]", size, @selected_sizes.include?(size), id: nil %>
+                  <span><%= size %></span>
+                </label>
+              <% end %>
+            </div>
+          </fieldset>
+          <fieldset class="filter-group" data-price-filter>
+            <legend>Цена, ₽</legend>
+            <div class="price-inputs">
+              <div>
+                <%= form.label :min_price, "От" %>
+                <%= form.number_field :min_price, value: @min_price, min: 0, max: 999999.99, step: 0.01, placeholder: "0", inputmode: "decimal", data: { price_input: "min" } %>
+              </div>
+              <div>
+                <%= form.label :max_price, "До" %>
+                <%= form.number_field :max_price, value: @max_price, min: 0, max: 999999.99, step: 0.01, placeholder: @price_limit, inputmode: "decimal", data: { price_input: "max" } %>
+              </div>
+            </div>
+          </fieldset>
+          <fieldset class="filter-group">
+            <legend>Цвет</legend>
+            <% if @available_colors.any? %>
+              <p class="filter-hint">Можно выбрать несколько</p>
+              <div class="filter-options filter-colors">
+                <% @available_colors.each do |color| %>
+                  <label class="filter-option">
+                    <%= check_box_tag "colors[]", color, @selected_colors.include?(color), id: nil %>
+                    <span><%= color %></span>
+                  </label>
+                <% end %>
+              </div>
+            <% else %>
+              <p class="filter-hint">У товаров пока не указан цвет</p>
+            <% end %>
+          </fieldset>
+        </div>
+        <div class="filter-actions">
+          <%= link_to "Сбросить", root_path(catalog_parameters.except("size", "sizes", "colors", "min_price", "max_price")), class: "text-link", data: { preserve_catalog_scroll: true } %>
+          <%= form.submit "Показать товары", class: "primary" %>
+        </div>
       <% end %>
     </div>
-
     <%= form_with url: root_path, method: :get, class: "sort-form", local: true do |form| %>
-      <%= form.hidden_field :category_id, value: params[:category_id] if params[:category_id].present? %>
-      <%= form.hidden_field :size, value: params[:size] if params[:size].present? %>
-      <%= form.hidden_field :max_price, value: params[:max_price] if params[:max_price].present? %>
-      <span class="control-label">Сортировка</span>
-      <%= form.select :sort, options_for_select({ "Сначала новые" => "new", "Сначала дешевле" => "price_asc", "Сначала дороже" => "price_desc" }, params[:sort]), {}, { aria: { label: "Сортировка" }, onchange: "this.form.submit()" } %>
+      <% catalog_parameters.except("sort").each do |key, value| %>
+        <% Array(value).each do |item| %>
+          <%= hidden_field_tag(value.is_a?(Array) ? "#{key}[]" : key, item, id: nil) %>
+        <% end %>
+      <% end %>
+      <% sort_options = { "Сначала новые" => "new", "Сначала дешевле" => "price_asc", "Сначала дороже" => "price_desc" } %>
+      <% selected_sort = sort_options.value?(params[:sort]) ? params[:sort] : "new" %>
+      <%= form.label :sort, "Сортировка", class: "visually-hidden", data: { sort_native_label: true } %>
+      <%= form.select :sort, options_for_select(sort_options, selected_sort), {}, { data: { auto_submit: true, sort_native: true } } %>
+      <div class="sort-picker" data-sort-picker hidden>
+        <button class="sort-trigger" type="button" popovertarget="sort-menu" aria-haspopup="menu" aria-controls="sort-menu" aria-expanded="false" data-sort-trigger>
+          <span class="visually-hidden">Сортировка:</span>
+          <span><%= sort_options.key(selected_sort) %></span>
+          <svg class="sort-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <div id="sort-menu" class="sort-menu" popover="auto" role="menu" aria-label="Сортировка товаров" data-sort-menu>
+          <% sort_options.each do |label, value| %>
+            <button class="sort-option" type="submit" name="sort" value="<%= value %>" role="menuitemradio" aria-checked="<%= selected_sort == value %>" tabindex="-1">
+              <span><%= label %></span>
+              <svg class="sort-check" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          <% end %>
+        </div>
+      </div>
+      <noscript><%= form.submit "Применить", class: "secondary-button" %></noscript>
     <% end %>
   </div>
 
+  <dialog id="filter-dialog" class="filter-dialog" aria-labelledby="filter-title">
+    <div class="dialog-heading">
+      <h2 id="filter-title">Фильтры</h2>
+      <button class="icon-button" type="button" data-close-filters aria-label="Закрыть фильтры">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+    <div data-filter-slot></div>
+  </dialog>
+
+  <% if active_filters.positive? %>
+    <div class="applied-filters" aria-label="Применённые фильтры">
+      <% @selected_sizes.each do |size| %>
+        <%= link_to "#{size} ×", root_path(catalog_parameters.except("size").merge("sizes" => @selected_sizes - [size])), class: "filter-chip", aria: { label: "Убрать размер #{size}" } %>
+      <% end %>
+      <% @selected_colors.each do |color| %>
+        <%= link_to "#{color} ×", root_path(catalog_parameters.merge("colors" => @selected_colors - [color])), class: "filter-chip", aria: { label: "Убрать цвет #{color}" } %>
+      <% end %>
+      <% if @min_price || @max_price %>
+        <% price_label = [(@min_price && "От #{number_to_currency(@min_price, unit: '₽', format: '%n %u', precision: 0)}"), (@max_price && "до #{number_to_currency(@max_price, unit: '₽', format: '%n %u', precision: 0)}")].compact.join(" ") %>
+        <%= link_to "#{price_label} ×", root_path(catalog_parameters.except("min_price", "max_price")), class: "filter-chip", aria: { label: "Убрать фильтр цены" } %>
+      <% end %>
+    </div>
+  <% end %>
+
   <% if @products.any? %>
-    <div class="product-grid" aria-live="polite">
+    <div class="product-grid">
       <% @products.each do |product| %>
-        <%= link_to product_path(product), class: "product-card" do %>
+        <%= link_to product_path(product, catalog: catalog_parameters), class: "product-card", data: { catalog_product: true } do %>
           <div class="product-image">
             <% if product.gallery_attachments.any? %>
-              <%= image_tag product.gallery_attachments.first, alt: product.name %>
+              <%= image_tag product.gallery_attachments.first, alt: product.name, loading: "lazy", decoding: "async" %>
             <% else %>
-              <span class="image-placeholder" aria-hidden="true"><%= product.name.first %></span>
+              <div class="image-placeholder" aria-hidden="true">
+                <span class="placeholder-mark"><%= product.name.first %></span>
+                <span class="placeholder-caption">Фото скоро появится</span>
+              </div>
             <% end %>
+            <span class="card-arrow" aria-hidden="true">↗</span>
           </div>
-          <strong><%= product.name %></strong>
-          <span><%= [product.color, product.sizes.join(" / ")].compact.join(" · ") %></span>
-          <b><%= number_to_currency(product.price, unit: "₽", format: "%n %u", precision: 0) %></b>
+          <div class="product-card-copy">
+            <h3><%= product.name %></h3>
+            <p class="product-meta"><%= product.sizes.present? ? product.sizes.join(" / ") : "Размер не указан" %></p>
+            <p class="product-card-price"><%= number_to_currency(product.price, unit: "₽", format: "%n %u", precision: 0) %></p>
+          </div>
         <% end %>
       <% end %>
     </div>
   <% else %>
     <div class="empty-state">
-      <h3>Ничего не нашли</h3>
-      <p>Попробуйте изменить фильтры или посмотреть всю коллекцию.</p>
-      <%= link_to "Сбросить фильтры", root_path, class: "secondary-button" %>
+      <span class="empty-symbol" aria-hidden="true">∅</span>
+      <% if @search_query.present? %>
+        <h3>Ничего не найдено</h3>
+        <p>По запросу «<%= @search_query %>» нет товаров с выбранными фильтрами.</p>
+        <%= link_to "Очистить поиск", root_path(catalog_parameters.except("q")), class: "secondary-button", data: { preserve_catalog_scroll: true } %>
+      <% else %>
+        <h3>Пока нет подходящих вещей</h3>
+        <p>Попробуйте другой размер или посмотрите всю коллекцию.</p>
+        <%= link_to "Смотреть все товары", root_path, class: "secondary-button" %>
+      <% end %>
     </div>
   <% end %>
 </section>
-
-
-
