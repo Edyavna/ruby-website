@@ -36,7 +36,23 @@
     <% end %>
   </div>
   <div class="detail-copy">
-    <p class="eyebrow"><%= @product.category.name %></p>
+    <div class="detail-topline">
+      <% if @product.quality_category.present? %>
+        <p class="detail-condition"><%= @product.quality_category.name %></p>
+      <% else %>
+        <p class="eyebrow"><%= @product.category.name %></p>
+      <% end %>
+    </div>
+    <% if @product.brand_name.present? %>
+      <div class="product-brand detail-brand">
+        <span class="brand-name"><%= @product.brand_name %></span>
+        <% if @product.display_brand_logo.attached? %>
+          <span class="brand-logo-frame">
+            <%= image_tag @product.display_brand_logo, alt: "", width: 120, height: 80, decoding: "async" %>
+          </span>
+        <% end %>
+      </div>
+    <% end %>
     <h1><%= @product.name %></h1>
     <% if @product.color.present? %>
       <p class="detail-color"><%= @product.color %></p>
@@ -54,6 +70,8 @@
       <% end %>
     </div>
     <div class="purchase-panel">
+      <div class="purchase-actions">
+        <div class="purchase-contact">
       <% if @product.archived? %>
         <p class="contact-unavailable">Эта вещь больше не в продаже</p>
         <p class="helper-text">Она уже нашла владельца или была снята с продажи.</p>
@@ -65,6 +83,9 @@
         <p class="contact-unavailable">Контакт магазина пока недоступен</p>
         <p class="helper-text">Оформление заказа временно недоступно.</p>
       <% end %>
+        </div>
+        <%= render "shared/favorite_button", product: @product, show_count: true %>
+      </div>
     </div>
     <% if @product.description.present? %>
       <section class="detail-description" aria-labelledby="description-title">
@@ -72,6 +93,5 @@
         <%= simple_format @product.description %>
       </section>
     <% end %>
-    <p class="detail-footnote">Детали имеют значение.</p>
   </div>
 </article>

@@ -1,6 +1,11 @@
 require "digest"
 
 module StorefrontHelper
+  def product_card_metadata(product)
+    sizes = product.sizes.present? ? product.sizes.join(" / ") : "Размер не указан"
+    [sizes, product.brand_name.presence].compact.join(" · ")
+  end
+
   def storefront_asset_path(filename)
     digest = Digest::SHA256.file(Rails.root.join("public", filename)).hexdigest.first(12)
     "/#{filename}?v=#{digest}"

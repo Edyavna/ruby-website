@@ -37,7 +37,7 @@ class StorePagesTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "menu has working sections and favorites is a placeholder" do
+  test "menu has working sections and favorites explains saving" do
     get store_menu_path
     assert_response :success
     assert_select ".store-menu-page a[href=?]", favorites_path
@@ -46,9 +46,38 @@ class StorePagesTest < ActionDispatch::IntegrationTest
 
     get favorites_path
     assert_response :success
-    assert_select ".favorites-empty", text: /Скоро вы сможете/
+    assert_select ".favorites-empty", text: /Нажмите сердечко/
     get about_path
     assert_response :success
     assert_select "h1", text: "О нас"
+  end
+
+  test "favorites returns saved public items without exposing drafts" do
+    get favorites_path, params: { fragment: "1", ids: [@published.id, @draft.id, @archived.id, @published.id] }
+    assert_response :success
+    assert_select ".product-card", count: 2
+    assert_select ".product-card h3", text: @published.name
+    assert_select ".product-card h3", text: @archived.name
+    assert_select ".product-card h3", text: @draft.name, count: 0
+    assert_select ".archive-label", text: "В архиве"
+    assert_select "button[data-favorite-id]", count: 2
+    assert_select "a button", count: 0
+  end
+
+  test "catalog hearts are buttons outside product links" do
+    get root_path
+    assert_response :success
+    assert_select "button[data-favorite-id=?]", @published.id.to_s
+    assert_select "a button", count: 0
+    assert_select ".card-arrow", count: 0
+  end
+
+  test "admin entry appears on the storefront but not on the login page" do
+    get root_path
+    assert_select '.site-footer a[data-admin-entry][href=?]', admin_login_path
+    get admin_login_path
+    assert_response :success
+    assert_select '.site-footer a[href=?]', admin_login_path, count: 0
+    assert_select '.auth-form input[type="password"]', count: 1
   end
 end

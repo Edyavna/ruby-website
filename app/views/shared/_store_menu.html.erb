@@ -8,6 +8,6 @@
         </svg>
       </button>
     </div>
-    <%= render "shared/store_navigation" %>
+    <%= render(controller_path.start_with?("admin/") ? "shared/admin_navigation" : "shared/store_navigation") %>
   </div>
 </dialog>

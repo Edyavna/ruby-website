@@ -21,7 +21,7 @@
           </div>
           <div class="product-card-copy">
             <h2><%= product.name %></h2>
-            <p class="product-meta"><%= product.sizes.join(" / ") %></p>
+            <p class="product-meta"><%= product_card_metadata(product) %></p>
             <p class="product-card-price"><%= number_to_currency(product.price, unit: "₽", format: "%n %u", precision: 0) %></p>
           </div>
         <% end %>

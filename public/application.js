@@ -1,6 +1,235 @@
 (() => {
   "use strict";
 
+  document.querySelectorAll("[data-dismiss-flash]").forEach((button) => {
+    button.hidden = false;
+    button.addEventListener("click", (event) => {
+      button.closest("[data-flash]").remove();
+      if (event.detail === 0) {
+        const main = document.querySelector("#main-content");
+        main.setAttribute("tabindex", "-1");
+        main.focus({ preventScroll: true });
+        main.addEventListener("blur", () => main.removeAttribute("tabindex"), { once: true });
+      }
+    });
+  });
+
+  const adminEntry = document.querySelector("[data-admin-entry]");
+  const authCard = document.querySelector(".auth-card");
+  const entryReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const entryEasing = getComputedStyle(document.documentElement).getPropertyValue("--ease-out").trim();
+  const entryMarker = "admin-entry-animation";
+  let adminEntryPending = false;
+  let entryExitAnimation;
+
+  adminEntry?.addEventListener("click", async (event) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.detail === 0) return;
+    const content = document.querySelector("#main-content");
+    if (!content?.animate) return;
+    event.preventDefault();
+    if (adminEntryPending) return;
+    adminEntryPending = true;
+    try { sessionStorage.setItem(entryMarker, "true"); } catch { /* Navigation works without storage. */ }
+    entryExitAnimation = content.animate(
+      [{ opacity: 1 }, { opacity: 0 }],
+      { duration: entryReducedMotion.matches ? 100 : 160, easing: entryEasing, fill: "forwards" }
+    );
+    try { await entryExitAnimation.finished; } catch { /* Always complete the requested navigation. */ }
+    window.location.assign(adminEntry.href);
+  });
+
+  if (authCard?.animate) {
+    let animateEntry = false;
+    try {
+      animateEntry = sessionStorage.getItem(entryMarker) === "true";
+      sessionStorage.removeItem(entryMarker);
+    } catch { /* The form stays visible when storage is unavailable. */ }
+    if (animateEntry) {
+      authCard.animate(
+        [
+          { opacity: 0, transform: entryReducedMotion.matches ? "none" : "translateY(8px)" },
+          { opacity: 1, transform: "none" }
+        ],
+        { duration: entryReducedMotion.matches ? 150 : 250, easing: entryEasing }
+      );
+    }
+  }
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) {
+      entryExitAnimation?.cancel();
+      adminEntryPending = false;
+    }
+  });
+
+  const favoriteKey = "store-favorites:v1";
+  const favoritesPage = document.querySelector("[data-favorites-page]");
+  const readFavorites = () => {
+    const stored = JSON.parse(localStorage.getItem(favoriteKey) || "[]");
+    return Array.isArray(stored) ? [...new Set(stored.map(String).filter((id) => /^\d+$/.test(id)))].slice(-500) : [];
+  };
+  let favorites = [];
+  try { favorites = readFavorites(); } catch { /* Keep the storefront usable without storage. */ }
+
+  let favoriteSync = Promise.resolve();
+  const syncFavoriteLikes = () => {
+    if (!favoritesPage && !document.querySelector("[data-favorite-id]")) return;
+    favoriteSync = favoriteSync.catch(() => {}).then(async () => {
+      const ids = readFavorites();
+      const countIds = [...document.querySelectorAll("[data-favorite-id]:has([data-like-count])")].map((button) => button.dataset.favoriteId);
+      const response = await fetch("/favorites/sync", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]').content
+        },
+        body: JSON.stringify({ ids, count_ids: countIds })
+      });
+      if (!response.ok) throw new Error("Favorite statistics sync failed");
+      if (response.status !== 204) {
+        const data = await response.json();
+        document.querySelectorAll("[data-favorite-id]").forEach((button) => {
+          if (!Object.hasOwn(data.counts, button.dataset.favoriteId)) return;
+          button.dataset.serverLikeCount = data.counts[button.dataset.favoriteId];
+          button.dataset.serverLiked = String(data.selected.map(String).includes(button.dataset.favoriteId));
+        });
+        updateHearts();
+      }
+    }).catch(() => {
+      // Local favorites remain available; retry synchronization on the next visit or change.
+    });
+  };
+
+  const updateHearts = () => {
+    document.querySelectorAll("[data-favorite-id]").forEach((button) => {
+      const selected = favorites.includes(button.dataset.favoriteId);
+      const count = button.querySelector("[data-like-count]");
+      if (count) {
+        const delta = button.dataset.countEditable === "false" ? 0 : Number(selected) - Number(button.dataset.serverLiked === "true");
+        count.textContent = Math.max(0, Number(button.dataset.serverLikeCount) + delta);
+      }
+      button.hidden = false;
+      button.setAttribute("aria-pressed", String(selected));
+      button.setAttribute("aria-label", `${selected ? "Убрать из избранного" : "Добавить в избранное"}: ${button.dataset.productName}`);
+    });
+  };
+
+  let favoritesRequest = 0;
+  const loadFavorites = async () => {
+    if (!favoritesPage) return;
+    const request = ++favoritesRequest;
+    const content = favoritesPage.querySelector("[data-favorites-content]");
+    const message = favoritesPage.querySelector("[data-favorites-message]");
+    const query = new URLSearchParams({ fragment: "1" });
+    favorites.forEach((id) => query.append("ids[]", id));
+    content.setAttribute("aria-busy", "true");
+    message.textContent = "Загружаем избранное…";
+    try {
+      const response = await fetch(`/favorites?${query}`, { credentials: "same-origin" });
+      if (!response.ok) throw new Error("Favorites request failed");
+      const html = await response.text();
+      if (request !== favoritesRequest) return;
+      content.innerHTML = html;
+      const count = content.querySelectorAll("[data-favorite-card]").length;
+      favoritesPage.querySelector("[data-favorites-count]").textContent = `${count} сохранено`;
+      message.textContent = "";
+      updateHearts();
+    } catch {
+      if (request === favoritesRequest) message.textContent = "Не удалось загрузить избранное. Обновите страницу.";
+    } finally {
+      if (request === favoritesRequest) content.removeAttribute("aria-busy");
+    }
+  };
+
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-favorite-id]");
+    if (!button) return;
+    const id = button.dataset.favoriteId;
+    try {
+      favorites = readFavorites();
+      const next = favorites.includes(id) ? favorites.filter((value) => value !== id) : [...favorites, id].slice(-500);
+      localStorage.setItem(favoriteKey, JSON.stringify(next));
+      favorites = next;
+      syncFavoriteLikes();
+      updateHearts();
+      if (favoritesPage) {
+        const card = button.closest("[data-favorite-card]");
+        const neighbor = card?.nextElementSibling || card?.previousElementSibling;
+        card?.remove();
+        (neighbor?.querySelector("[data-favorite-id]") || favoritesPage.querySelector("h1"))?.focus();
+        loadFavorites();
+      }
+    } catch {
+      window.alert("Не удалось сохранить избранное. Разрешите хранение данных сайта в браузере.");
+    }
+  });
+  window.addEventListener("storage", (event) => {
+    if (event.key !== favoriteKey && event.key !== null) return;
+    try { favorites = readFavorites(); } catch { favorites = []; }
+    updateHearts();
+    loadFavorites();
+    syncFavoriteLikes();
+  });
+  window.addEventListener("pageshow", () => {
+    try { favorites = readFavorites(); } catch { favorites = []; }
+    updateHearts();
+    loadFavorites();
+    syncFavoriteLikes();
+  });
+  updateHearts();
+
+  const heroCarousel = document.querySelector("[data-hero-carousel]");
+  if (heroCarousel) {
+    const slides = [...heroCarousel.querySelectorAll("[data-hero-slide]")];
+    const details = [...document.querySelectorAll("[data-hero-detail]")];
+    const playback = heroCarousel.querySelector("[data-hero-playback]");
+    const caption = heroCarousel.querySelector("[data-hero-caption]");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let current = 0;
+    let paused = reducedMotion.matches;
+    let timer;
+
+    const updatePlayback = () => {
+      playback.setAttribute("aria-pressed", String(paused));
+      playback.setAttribute("aria-label", paused ? "Продолжить смену фото" : "Приостановить смену фото");
+      playback.firstElementChild.textContent = paused ? "▷" : "Ⅱ";
+    };
+
+    const schedule = () => {
+      window.clearTimeout(timer);
+      if (paused || document.hidden || slides.length < 2) return;
+      timer = window.setTimeout(() => {
+        const next = (current + 1) % slides.length;
+        const photo = slides[next];
+        if (photo.complete && photo.naturalWidth > 0) {
+          current = next;
+          slides.forEach((slide, index) => {
+            slide.classList.toggle("is-active", index === current);
+            slide.setAttribute("aria-hidden", String(index !== current));
+          });
+          details.forEach((detail, index) => detail.classList.toggle("is-active", index === current));
+          caption.textContent = `${String(current + 1).padStart(2, "0")} / Новая классика`;
+        }
+        schedule();
+      }, 5000);
+    };
+
+    playback.hidden = false;
+    playback.addEventListener("click", () => {
+      paused = !paused;
+      updatePlayback();
+      schedule();
+    });
+    document.addEventListener("visibilitychange", schedule);
+    reducedMotion.addEventListener("change", () => {
+      paused = reducedMotion.matches;
+      updatePlayback();
+      schedule();
+    });
+    updatePlayback();
+    schedule();
+  }
+
   const storeMenu = document.querySelector("#store-menu");
   const storeMenuTrigger = document.querySelector("[data-open-store-menu]");
 
@@ -92,7 +321,11 @@
       }
     });
 
-    filterDialog.addEventListener("close", () => {
+    filterDialog.addEventListener("close", async () => {
+      // Keep the form and scroll lock until the dialog's exit has finished.
+      const animations = filterDialog.getAnimations({ subtree: true });
+      await Promise.allSettled(animations.map((animation) => animation.finished));
+      if (filterDialog.open) return;
       filterPanel.append(form);
       document.body.classList.remove("dialog-open");
       filterTrigger.focus({ preventScroll: true });
@@ -222,6 +455,117 @@
   document.querySelectorAll("[data-auto-submit]").forEach((select) => {
     select.addEventListener("change", () => select.form.requestSubmit());
   });
+
+  const statisticsPage = document.querySelector("[data-statistics-page]");
+  if (statisticsPage) {
+    const periods = statisticsPage.querySelector("[data-statistics-periods]");
+    const periodLinks = [...periods.querySelectorAll("a")];
+    const metricForm = statisticsPage.querySelector(".statistics-metric-form");
+    const metricTrigger = metricForm.querySelector("[data-sort-trigger]");
+    const metricMenu = metricForm.querySelector("[data-sort-menu]");
+    const status = statisticsPage.querySelector("[data-statistics-status]");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const highlight = document.createElement("div");
+    highlight.className = "statistics-period-highlight";
+    highlight.setAttribute("aria-hidden", "true");
+    periodLinks.forEach((link) => {
+      const label = document.createElement("span");
+      label.textContent = link.textContent;
+      highlight.append(label);
+    });
+    periods.append(highlight);
+    periods.classList.add("is-enhanced");
+    let selectedUrl = new URL(location.href);
+    let committedUrl = new URL(location.href);
+    let pendingRequest;
+    let requestVersion = 0;
+
+    const applySelection = (url, instant = false) => {
+      const days = url.searchParams.get("days") || "30";
+      const metric = url.searchParams.get("metric") === "likes" ? "likes" : "views";
+      const index = Math.max(0, periodLinks.findIndex((link) => new URL(link.href).searchParams.get("days") === days));
+      highlight.classList.toggle("is-instant", instant || reducedMotion.matches);
+      const selectedBounds = periodLinks[index].getBoundingClientRect();
+      const highlightBounds = highlight.getBoundingClientRect();
+      const left = Math.max(0, selectedBounds.left - highlightBounds.left);
+      const right = Math.max(0, highlightBounds.right - selectedBounds.right);
+      highlight.style.clipPath = `inset(0 ${right}px 0 ${left}px round 8px)`;
+      periodLinks.forEach((link, position) => {
+        link.classList.toggle("active", position === index);
+        if (position === index) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
+        const destination = new URL(link.href);
+        destination.searchParams.set("metric", metric);
+        link.href = destination.href;
+      });
+      metricForm.querySelector('[name="days"]').value = days;
+      metricForm.querySelector("[data-sort-native]").value = metric;
+      metricForm.querySelectorAll(".sort-option").forEach((option) => {
+        option.setAttribute("aria-checked", String(option.value === metric));
+      });
+      metricTrigger.querySelector("span").textContent = metric === "likes" ? "Лайки по товарам" : "Открытия по товарам";
+    };
+
+    const updateStatistics = async (url, instant = false, fromHistory = false) => {
+      selectedUrl = url;
+      const version = ++requestVersion;
+      pendingRequest?.abort();
+      pendingRequest = new AbortController();
+      applySelection(url, instant);
+      statisticsPage.setAttribute("aria-busy", "true");
+      status.textContent = "Обновляем статистику…";
+      try {
+        const response = await fetch(url.href, { credentials: "same-origin", signal: pendingRequest.signal });
+        if (!response.ok) throw new Error("Statistics request failed");
+        const documentNext = new DOMParser().parseFromString(await response.text(), "text/html");
+        const pageNext = documentNext.querySelector("[data-statistics-page]");
+        if (!pageNext) throw new Error("Statistics page unavailable");
+        if (version !== requestVersion) return;
+        const position = { x: window.scrollX, y: window.scrollY };
+        // Keep enough page height to preserve the viewport when the new graph is shorter.
+        statisticsPage.style.minHeight = `${statisticsPage.getBoundingClientRect().height}px`;
+        ["[data-statistics-description]", "[data-statistics-summary]", "[data-statistics-results]"].forEach((selector) => {
+          statisticsPage.querySelector(selector).innerHTML = pageNext.querySelector(selector).innerHTML;
+        });
+        statisticsPage.querySelector(".statistics-chart").setAttribute("aria-label", pageNext.querySelector(".statistics-chart").getAttribute("aria-label"));
+        if (!fromHistory) history.pushState({ statistics: true }, "", url.href);
+        committedUrl = new URL(url.href);
+        window.scrollTo({ left: position.x, top: position.y, behavior: "instant" });
+        status.textContent = "";
+      } catch (error) {
+        if (version !== requestVersion || error.name === "AbortError") return;
+        selectedUrl = new URL(committedUrl.href);
+        applySelection(committedUrl, true);
+        status.textContent = "Не удалось обновить статистику. Попробуйте выбрать период или график ещё раз.";
+      } finally {
+        if (version === requestVersion) statisticsPage.removeAttribute("aria-busy");
+      }
+    };
+
+    applySelection(selectedUrl, true);
+    requestAnimationFrame(() => highlight.classList.remove("is-instant"));
+    new ResizeObserver(() => applySelection(selectedUrl, true)).observe(periods);
+    periods.addEventListener("click", (event) => {
+      const link = event.target.closest("a");
+      if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      const url = new URL(link.href);
+      if (url.href === selectedUrl.href && !statisticsPage.hasAttribute("aria-busy")) return;
+      updateStatistics(url, event.detail === 0);
+    });
+    metricForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const url = new URL(selectedUrl.href);
+      const metric = event.submitter?.value || metricForm.querySelector("[data-sort-native]").value;
+      url.searchParams.set("metric", metric);
+      if (typeof metricMenu.hidePopover === "function" && metricMenu.matches(":popover-open")) metricMenu.hidePopover();
+      metricTrigger.focus({ preventScroll: true });
+      updateStatistics(url);
+    });
+    window.addEventListener("popstate", () => {
+      if (location.pathname === committedUrl.pathname) updateStatistics(new URL(location.href), true, true);
+    });
+  }
 
   document.querySelectorAll("[data-gallery]").forEach((gallery) => {
     const images = [...gallery.querySelectorAll("[data-gallery-image]")];

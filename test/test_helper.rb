@@ -18,3 +18,10 @@ class ActiveSupport::TestCase
     }.merge(attributes))
   end
 end
+
+class ActionDispatch::IntegrationTest
+  setup do
+    # Login rate limits must count requests within a test, not across unrelated tests.
+    Rails.cache.clear
+  end
+end

@@ -3,20 +3,25 @@ Rails.application.routes.draw do
   resources :products, only: :show
   get "menu", to: "store_pages#menu", as: :store_menu
   get "favorites", to: "store_pages#favorites", as: :favorites
+  post "favorites/sync", to: "store_pages#sync_favorites", as: :sync_favorites
   get "about", to: "store_pages#about", as: :about
   get "archive", to: "store_pages#archive", as: :archive
   get "archive/:id", to: "store_pages#archived_product", as: :archived_product
 
   namespace :admin do
+    get "menu", to: "statistics#menu", as: :menu
+    get "statistics", to: "statistics#index", as: :statistics
     get "login", to: "sessions#new", as: :login
     post "login", to: "sessions#create"
     delete "logout", to: "sessions#destroy", as: :logout
 
+    resources :brands, only: %i[new edit create update destroy]
     resources :products do
       member do
         patch :publish
         patch :archive
         delete :delete_image
+        delete :delete_brand_logo
       end
     end
     root "products#index"

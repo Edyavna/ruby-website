@@ -4,6 +4,10 @@ if ENV['ADMIN_EMAIL'].present? && ENV['ADMIN_PASSWORD'].present?
   admin.save!
 end
 
+QualityCategory::DEFAULT_NAMES.each_with_index do |name, position|
+  QualityCategory.find_or_create_by!(name: name) { |quality| quality.position = position }
+end
+
 tops = Category.find_or_create_by!(name: "Футболки")
 shirts = Category.find_or_create_by!(name: "Рубашки")
 pants = Category.find_or_create_by!(name: "Брюки")

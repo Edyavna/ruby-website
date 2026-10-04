@@ -1,0 +1,45 @@
+<dialog class="brand-editor" data-brand-editor aria-labelledby="brand-editor-title">
+  <div class="brand-editor-header">
+    <h2 id="brand-editor-title" data-brand-editor-title>Редактирование бренда</h2>
+    <button type="button" class="icon-button" data-brand-close aria-label="Закрыть окно">×</button>
+  </div>
+  <%= form_with url: admin_brands_path, scope: :brand, multipart: true, local: true, class: "brand-editor-form", data: { brand_editor_form: true, create_url: admin_brands_path } do |form| %>
+    <div class="form-errors" data-brand-errors role="alert" hidden></div>
+    <div class="form-field">
+      <%= form.label :name, "Название бренда" %>
+      <%= form.text_field :name, maxlength: 80, required: true, autocomplete: "off" %>
+    </div>
+    <div class="form-field">
+      <%= form.label :description, "Описание бренда" %>
+      <%= form.text_area :description, maxlength: 2000, rows: 4, placeholder: "История, стиль или особенности бренда" %>
+    </div>
+    <div class="form-field">
+      <%= form.label :logo, "Логотип бренда" %>
+      <div class="brand-upload-preview">
+        <img alt="Предпросмотр логотипа" data-brand-upload-preview hidden>
+        <span data-brand-upload-empty>Логотип не загружен</span>
+      </div>
+      <%= form.file_field :logo, accept: "image/png,image/jpeg,image/webp" %>
+      <p class="field-help">JPG, PNG или WEBP, до 5 МБ.</p>
+      <label class="brand-remove-logo" data-brand-remove-row hidden>
+        <%= form.check_box :remove_logo %>
+        <span>Убрать логотип</span>
+      </label>
+    </div>
+    <p class="field-help">Изменения применятся ко всем товарам этого бренда.</p>
+    <div class="brand-editor-actions">
+      <button type="button" class="brand-delete-button" data-brand-delete>Удалить бренд</button>
+      <button type="submit" class="brand-edit-button">Сохранить</button>
+    </div>
+    <button type="button" class="text-link brand-create-button" data-brand-new>Создать новый бренд</button>
+  <% end %>
+  <div class="brand-unsaved" data-brand-unsaved hidden role="group" aria-labelledby="brand-unsaved-title" tabindex="-1">
+    <h3 id="brand-unsaved-title">Сохранить изменения?</h3>
+    <p>В бренде есть несохранённые изменения.</p>
+    <div class="brand-unsaved-actions">
+      <button type="button" class="brand-edit-button" data-brand-save-exit>Сохранить</button>
+      <button type="button" class="secondary" data-brand-discard>Не сохранять</button>
+      <button type="button" class="text-link" data-brand-continue>Продолжить редактирование</button>
+    </div>
+  </div>
+</dialog>

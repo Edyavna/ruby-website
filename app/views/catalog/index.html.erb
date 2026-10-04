@@ -15,12 +15,19 @@
       <span aria-hidden="true">↗</span>
     </a>
   </div>
-  <div class="hero-visual">
-    <%= image_tag "/images/manincoat.jpg", alt: "Мужчина в бежевом тренче и шляпе", width: 792, height: 1024, fetchpriority: "high" %>
-    <span class="hero-image-label">01 / Новая классика</span>
+  <div class="hero-visual" data-hero-carousel>
+    <%= image_tag "/images/manincoat.jpg", alt: "Мужчина в бежевом тренче и шляпе", width: 792, height: 1024, fetchpriority: "high", class: "hero-slide is-active", data: { hero_slide: true } %>
+    <%= image_tag "/images/womanincoat.jpg", alt: "Женщина в классическом бежевом тренче", width: 1127, height: 1920, class: "hero-slide", aria: { hidden: true }, data: { hero_slide: true } %>
+    <%= image_tag "/images/mannwoman.jpg", alt: "Мужчина и женщина в классической верхней одежде", width: 485, height: 640, class: "hero-slide", aria: { hidden: true }, data: { hero_slide: true } %>
+    <span class="hero-image-label" data-hero-caption>01 / Новая классика</span>
+    <button class="hero-playback" type="button" data-hero-playback aria-label="Приостановить смену фото" aria-pressed="false" hidden>
+      <span aria-hidden="true">Ⅱ</span>
+    </button>
   </div>
   <div class="hero-detail" aria-hidden="true">
-    <img src="/images/manincoat.jpg" alt="" width="792" height="1024">
+    <img class="hero-slide is-active" src="/images/manincoat.jpg" alt="" width="792" height="1024" data-hero-detail>
+    <img class="hero-slide hero-detail-woman" src="/images/womanincoat.jpg" alt="" width="1127" height="1920" data-hero-detail>
+    <img class="hero-slide hero-detail-couple" src="/images/mannwoman.jpg" alt="" width="485" height="640" data-hero-detail>
   </div>
 </section>
 <section class="catalog-section" aria-labelledby="catalog-title">
@@ -101,7 +108,7 @@
         </div>
       <% end %>
     </div>
-    <%= form_with url: root_path, method: :get, class: "sort-form", local: true do |form| %>
+    <%= form_with url: root_path, method: :get, class: "sort-form", local: true, html: { data: { preserve_catalog_scroll: true } } do |form| %>
       <% catalog_parameters.except("sort").each do |key, value| %>
         <% Array(value).each do |item| %>
           <%= hidden_field_tag(value.is_a?(Array) ? "#{key}[]" : key, item, id: nil) %>
@@ -163,26 +170,7 @@
 
   <% if @products.any? %>
     <div class="product-grid">
-      <% @products.each do |product| %>
-        <%= link_to product_path(product, catalog: catalog_parameters), class: "product-card", data: { catalog_product: true } do %>
-          <div class="product-image">
-            <% if product.gallery_attachments.any? %>
-              <%= image_tag product.gallery_attachments.first, alt: product.name, loading: "lazy", decoding: "async" %>
-            <% else %>
-              <div class="image-placeholder" aria-hidden="true">
-                <span class="placeholder-mark"><%= product.name.first %></span>
-                <span class="placeholder-caption">Фото скоро появится</span>
-              </div>
-            <% end %>
-            <span class="card-arrow" aria-hidden="true">↗</span>
-          </div>
-          <div class="product-card-copy">
-            <h3><%= product.name %></h3>
-            <p class="product-meta"><%= product.sizes.present? ? product.sizes.join(" / ") : "Размер не указан" %></p>
-            <p class="product-card-price"><%= number_to_currency(product.price, unit: "₽", format: "%n %u", precision: 0) %></p>
-          </div>
-        <% end %>
-      <% end %>
+      <%= render partial: "shared/favorite_card", collection: @products, as: :product %>
     </div>
   <% else %>
     <div class="empty-state">

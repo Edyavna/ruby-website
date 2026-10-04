@@ -30,7 +30,7 @@ class ProductSearchIntegrationTest < ActionDispatch::IntegrationTest
     document.css(".category-tabs a").each do |link|
       assert_equal "Essential", Rack::Utils.parse_nested_query(URI.parse(link["href"]).query)["q"]
     end
-    get document.at_css(".product-card")["href"]
+    get document.at_css(".product-card-link")["href"]
     assert_response :success
     back = Nokogiri::HTML(response.body).at_css("[data-catalog-back]")["href"]
     assert_equal query.transform_keys(&:to_s), Rack::Utils.parse_nested_query(URI.parse(back).query)

@@ -29,7 +29,7 @@ class CatalogFiltersTest < ActionDispatch::IntegrationTest
       assert_select "#{form} input[name='colors[]']", count: 2
     end
     document = Nokogiri::HTML(response.body)
-    get document.at_css(".product-card")["href"]
+    get document.at_css(".product-card-link")["href"]
     assert_response :success
     back = Nokogiri::HTML(response.body).at_css("[data-catalog-back]")["href"]
     assert_equal filters.stringify_keys, Rack::Utils.parse_nested_query(URI.parse(back).query)
@@ -58,6 +58,7 @@ class CatalogFiltersTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select '.sort-trigger span', text: "Сначала дороже"
     assert_select '.sort-option[aria-checked="true"][value="price_desc"]', count: 1
+    assert_select '.sort-form[data-preserve-catalog-scroll="true"]', count: 1
     assert_select '.filter-form input[type="range"]', count: 0
     assert_select '[data-close-filters] svg', count: 1
 

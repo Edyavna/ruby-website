@@ -1,6 +1,6 @@
 ﻿module Admin
   class ProductsController < BaseController
-    before_action :set_product, only: %i[show edit update destroy publish archive delete_image]
+    before_action :set_product, only: %i[show edit update destroy publish archive delete_image delete_brand_logo]
 
     def index
       @search_query = Product.normalize_search_query(params[:q])
@@ -16,6 +16,7 @@
     def create
       @product = Product.new(product_params)
       assign_category_from_form
+      assign_quality_category_from_form
       if @product.save
         redirect_to products_list_path, notice: "Товар сохранён."
       else
@@ -28,6 +29,7 @@
     def update
       @product.assign_attributes(product_params)
       assign_category_from_form
+      assign_quality_category_from_form
       if @product.save
         redirect_to products_list_path, notice: "Товар обновлён."
       else
@@ -61,6 +63,12 @@
       redirect_to edit_admin_product_path(@product, q: Product.normalize_search_query(params[:q]).presence), alert: "Изображение уже удалено."
     end
 
+    def delete_brand_logo
+      @product.brand.logo.purge if @product.brand&.logo&.attached?
+      @product.brand_logo.purge if @product.brand_logo.attached?
+      redirect_to edit_admin_product_path(@product, q: Product.normalize_search_query(params[:q]).presence), notice: "Логотип бренда удалён."
+    end
+
     private
 
     def products_list_path
@@ -72,7 +80,14 @@
     end
 
     def product_params
-      permitted = params.require(:product).permit(:name, :description, :color, :price, :status, :category_id, :image, images: [], sizes: [])
+      permitted = params.require(:product).permit(:name, :brand_id, :brand_name, :brand_logo, :description, :color, :price, :status, :category_id, :quality_category_id, :image, images: [], sizes: [])
+      new_brand_name = permitted[:brand_name].to_s.strip
+      if new_brand_name.present?
+        permitted.delete(:brand_id)
+        permitted[:brand_name] = new_brand_name
+      elsif permitted.key?(:brand_id)
+        permitted.delete(:brand_name)
+      end
       # Пустое поле загрузки не должно заменять уже сохранённые фотографии.
       uploaded_images = Array(permitted[:images]).select { |file| file.respond_to?(:original_filename) && file.original_filename.present? }
       if uploaded_images.empty?
@@ -81,6 +96,7 @@
         permitted[:images] = uploaded_images
       end
       permitted.delete(:image) unless permitted[:image].respond_to?(:original_filename) && permitted[:image].original_filename.present?
+      permitted.delete(:brand_logo) unless permitted[:brand_logo].respond_to?(:original_filename) && permitted[:brand_logo].original_filename.present?
       permitted
     end
 
@@ -88,6 +104,13 @@
       category_name = params.dig(:product, :new_category_name).to_s.strip
       return if category_name.blank?
       @product.category = Category.find_or_create_by!(name: category_name)
+    end
+
+    def assign_quality_category_from_form
+      name = params.dig(:product, :new_quality_category_name).to_s.strip.gsub(/\s+/, " ")
+      return if name.blank?
+
+      @product.quality_category = QualityCategory.where("lower(name) = lower(?)", name).first || QualityCategory.new(name: name)
     end
   end
 end

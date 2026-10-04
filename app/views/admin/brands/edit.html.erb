@@ -1,0 +1,43 @@
+<%= link_to (@return_product_id.present? ? "← Назад к товару" : "← Назад к товарам"), @return_path, class: "back-link" %>
+<div class="admin-heading">
+  <h1><%= @brand.persisted? ? @brand.name : "Новый бренд" %></h1>
+</div>
+<section class="form-section brand-page" data-brand-page>
+  <% if @brand.errors.any? %>
+    <div class="form-errors" role="alert">
+      <%= @brand.errors.full_messages.join(". ") %>
+    </div>
+  <% end %>
+  <%= form_with model: @brand, url: (@brand.persisted? ? admin_brand_path(@brand) : admin_brands_path), multipart: true, local: true, class: "brand-editor-form", data: { brand_page_form: true } do |form| %>
+    <%= hidden_field_tag :return_product_id, @return_product_id if @return_product_id.present? %>
+    <%= hidden_field_tag :q, @return_query if @return_query.present? %>
+    <div class="form-field">
+      <%= form.label :name, "Название бренда" %>
+      <%= form.text_field :name, maxlength: 80, required: true %>
+    </div>
+    <div class="form-field">
+      <%= form.label :description, "Описание бренда" %>
+      <%= form.text_area :description, maxlength: 2000, rows: 5 %>
+    </div>
+    <div class="form-field">
+      <%= form.label :logo, "Логотип бренда" %>
+      <% if @brand.logo.attached? %>
+        <div class="brand-upload-preview">
+          <%= image_tag @brand.logo, alt: @brand.name %>
+        </div>
+      <% end %>
+      <%= form.file_field :logo, accept: "image/png,image/jpeg,image/webp" %>
+      <p class="field-help">JPG, PNG или WEBP, до 5 МБ.</p>
+      <% if @brand.logo.attached? %>
+        <label class="brand-remove-logo">
+          <%= form.check_box :remove_logo %>
+          <span>Убрать логотип</span>
+        </label>
+      <% end %>
+    </div>
+    <%= form.submit "Сохранить", class: "brand-edit-button" %>
+  <% end %>
+  <% if @brand.persisted? %>
+    <%= button_to "Удалить бренд", admin_brand_path(@brand, return_product_id: @return_product_id.presence, q: @return_query), method: :delete, class: "brand-delete-button", form: { data: { confirm: "Удалить бренд? Его товары сохранятся без бренда." } } %>
+  <% end %>
+</section>

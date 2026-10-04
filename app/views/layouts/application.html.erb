@@ -9,6 +9,9 @@
     <%= csrf_meta_tags %>
     <%= stylesheet_link_tag storefront_asset_path("application.css") %>
     <script src="<%= storefront_asset_path('application.js') %>" defer></script>
+    <% if controller_path.start_with?("admin/") %>
+      <script src="<%= storefront_asset_path('brand-editor.js') %>" defer></script>
+    <% end %>
   </head>
   <body>
     <a class="skip-link" href="#main-content">Перейти к содержимому</a>
@@ -25,8 +28,8 @@
         <% elsif controller_path.start_with?("admin/") %>
           <%= link_to "На витрину ↗", root_path, class: "nav-link" %>
         <% end %>
-        <% unless controller_path.start_with?("admin/") %>
-          <%= link_to store_menu_path, class: "icon-button store-menu-trigger", aria: { label: "Открыть меню" }, data: { open_store_menu: true } do %>
+        <% if !controller_path.start_with?("admin/") || admin_signed_in? %>
+          <%= link_to (controller_path.start_with?("admin/") ? admin_menu_path : store_menu_path), class: "icon-button store-menu-trigger", aria: { label: "Открыть меню" }, data: { open_store_menu: true } do %>
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
             </svg>
@@ -34,20 +37,22 @@
         <% end %>
       </nav>
     </header>
-    <%= render "shared/store_menu" unless controller_path.start_with?("admin/") %>
+    <%= render "shared/store_menu" if !controller_path.start_with?("admin/") || admin_signed_in? %>
     <main class="container" id="main-content">
       <% if notice.present? %>
-        <p class="flash flash-notice" role="status"><%= notice %></p>
+        <%= render "shared/flash", message: notice, type: "notice" %>
       <% end %>
       <% if alert.present? %>
-        <p class="flash flash-alert" role="alert"><%= alert %></p>
+        <%= render "shared/flash", message: alert, type: "alert" %>
       <% end %>
       <%= yield %>
     </main>
     <footer class="site-footer">
       <span><%= store_name %></span>
       <span>Меньше вещей. Больше смысла.</span>
-      <%= link_to "Для администратора", admin_login_path, class: "footer-link" unless admin_signed_in? %>
+      <% unless admin_signed_in? || controller_path.start_with?("admin/") %>
+        <%= link_to "Для администратора", admin_login_path, class: "footer-link", data: { admin_entry: true } %>
+      <% end %>
     </footer>
   </body>
 </html>

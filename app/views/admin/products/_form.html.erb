@@ -1,6 +1,6 @@
 <% form_url = product.persisted? ? admin_product_path(product) : admin_products_path %>
 <% form_method = product.persisted? ? :patch : :post %>
-<%= form_with url: form_url, method: form_method, scope: :product, class: "admin-form", multipart: true, local: true do |form| %>
+<%= form_with model: product, url: form_url, method: form_method, scope: :product, class: "admin-form", multipart: true, local: true do |form| %>
   <%= hidden_field_tag :q, Product.normalize_search_query(params[:q]) if params[:q].present? %>
   <% if product.errors.any? %>
     <div class="form-errors" role="alert">
@@ -42,6 +42,60 @@
     </div>
   </section>
 
+  <section class="form-section" aria-labelledby="product-quality-heading">
+    <h2 id="product-quality-heading">Состояние товара</h2>
+    <div class="form-grid">
+      <div class="form-field">
+        <%= form.label :quality_category_id, "Категория качества" %>
+        <%= form.collection_select :quality_category_id, QualityCategory.ordered, :id, :name, { include_blank: "Выберите состояние" } %>
+      </div>
+      <div class="form-field">
+        <%= label_tag "product_new_quality_category_name", "Своё состояние" %>
+        <%= text_field_tag "product[new_quality_category_name]", params.dig(:product, :new_quality_category_name), id: "product_new_quality_category_name", maxlength: 80, placeholder: "Например, Новое с биркой", aria: { describedby: "quality-help" } %>
+        <p class="field-help" id="quality-help">Создаст категорию и выберет её для товара. Она будет доступна и для других товаров.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="form-section brand-selection" aria-labelledby="product-brand-heading">
+    <div class="brand-section-heading">
+      <h2 id="product-brand-heading">Бренд</h2>
+    </div>
+    <div class="brand-selection-grid">
+      <div class="form-field">
+        <%= form.label :brand_id, "Выберите бренд" %>
+        <%= form.select :brand_id, options_for_select(brand_select_options(product), product.brand_id), { include_blank: "Без бренда" }, { data: { brand_select: true, return_product_id: product.persisted? ? product.id : "new", return_query: params[:q].presence } } %>
+      </div>
+      <div class="brand-selected-summary">
+        <% selected_logo = product.display_brand_logo %>
+        <div class="brand-selector-preview">
+          <% if selected_logo.attached? %>
+            <%= image_tag selected_logo, alt: "", data: { brand_preview_image: true } %>
+          <% else %>
+            <img alt="" data-brand-preview-image hidden>
+          <% end %>
+          <span data-brand-preview-empty <%= 'hidden' if selected_logo.attached? %>>Логотип не загружен</span>
+        </div>
+        <%= link_to (product.brand ? edit_admin_brand_path(product.brand, return_product_id: product.persisted? ? product.id : "new", q: params[:q].presence) : new_admin_brand_path(return_product_id: product.persisted? ? product.id : "new", q: params[:q].presence)), class: "brand-page-link", data: { brand_page_link: true }, hidden: product.brand.nil?, aria: { label: "Редактировать бренд" } do %>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>Редактировать</span>
+        <% end %>
+        <p class="brand-selected-description" data-brand-description <%= 'hidden' if product.brand&.description.blank? %>><%= product.brand&.description %></p>
+      </div>
+    </div>
+    <p class="field-help brand-selection-status" data-brand-status role="status"></p>
+    <div class="brand-selection-actions">
+      <% new_brand_url = new_admin_brand_path(return_product_id: product.persisted? ? product.id : "new", q: params[:q].presence) %>
+      <%= link_to new_brand_url, class: "brand-edit-button brand-add-button", data: { open_brand_editor: true, new_url: new_brand_url }, aria: { haspopup: "dialog" } do %>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        </svg>
+        <span>Добавить бренд</span>
+      <% end %>
+    </div>
+  </section>
   <section class="form-section" aria-labelledby="product-price-heading">
     <h2 id="product-price-heading">Цена и размеры</h2>
     <div class="form-fields">
@@ -91,6 +145,8 @@
     <%= link_to "Отмена", admin_products_return_path, class: "text-link" %>
   </div>
 <% end %>
+
+<%= render "admin/brands/editor" %>
 
 <% if product.gallery_attachments.any? %>
   <section class="admin-gallery" aria-labelledby="uploaded-photos-title">

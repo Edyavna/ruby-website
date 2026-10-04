@@ -1,0 +1,90 @@
+<div data-statistics-page>
+<div class="admin-heading">
+  <div>
+    <p class="eyebrow">Интерес к ассортименту</p>
+    <h1>Статистика</h1>
+  </div>
+  <nav class="statistics-periods" data-statistics-periods aria-label="Период статистики">
+    <% [7, 30, 90].each do |days| %>
+      <%= link_to "#{days} дней", admin_statistics_path(days: days, metric: @metric), class: (@days == days ? "active" : nil), aria: { current: ("page" if @days == days) } %>
+    <% end %>
+  </nav>
+</div>
+<p class="store-section-description" data-statistics-description><%= @metric == "likes" ? "Какие товары посетители сохраняют в избранное." : "Какие товары открывают посетители витрины." %> Данные за <%= @days %> дней.</p>
+<div class="statistics-summary" data-statistics-summary>
+  <div>
+    <span><%= @metric == "likes" ? "Лайки товаров" : "Открытия товаров" %></span>
+    <strong><%= @total_views %></strong>
+  </div>
+  <div>
+    <span>Браузеры посетителей</span>
+    <strong><%= @visitors %></strong>
+  </div>
+  <div>
+    <span><%= @metric == "likes" ? "Товары с лайками" : "Товары с просмотрами" %></span>
+    <strong><%= @viewed_products %></strong>
+  </div>
+</div>
+<section class="statistics-chart" aria-label="<%= @metric_title %>">
+  <div class="section-heading">
+    <%= form_with url: admin_statistics_path, method: :get, class: "statistics-metric-form" do |form| %>
+      <%= form.hidden_field :days, value: @days %>
+      <% options = { "Открытия по товарам" => "views", "Лайки по товарам" => "likes" } %>
+      <%= form.label :metric, "Метрика", class: "visually-hidden", data: { sort_native_label: true } %>
+      <%= form.select :metric, options_for_select(options, @metric), {}, { data: { auto_submit: true, sort_native: true } } %>
+      <div class="sort-picker" data-sort-picker hidden>
+        <h2 id="product-views-title">
+          <button class="sort-trigger statistics-metric-trigger" type="button" popovertarget="metric-menu" aria-haspopup="menu" aria-controls="metric-menu" aria-expanded="false" data-sort-trigger>
+            <span><%= @metric_title %></span>
+            <svg class="sort-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </h2>
+        <div id="metric-menu" class="sort-menu" popover="auto" role="menu" aria-label="Метрика статистики" data-sort-menu>
+          <% options.each do |label, value| %>
+            <button class="sort-option" type="submit" name="metric" value="<%= value %>" role="menuitemradio" aria-checked="<%= @metric == value %>" tabindex="-1">
+              <span><%= label %></span>
+              <svg class="sort-check" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          <% end %>
+        </div>
+      </div>
+      <noscript><%= form.submit "Показать", class: "secondary-button" %></noscript>
+    <% end %>
+    <span class="result-count">От самых популярных</span>
+  </div>
+  <div data-statistics-results>
+  <% if @total_views.zero? %>
+    <p class="statistics-empty"><%= @metric == "likes" ? "Пока нет лайков за этот период. График начнёт заполняться, когда посетители сохранят товары в избранное." : "Пока нет открытий за этот период. График начнёт заполняться, когда посетители будут открывать товары." %></p>
+  <% end %>
+  <% if @rows.any? %>
+    <div class="statistics-bars">
+      <% @rows.each do |row| %>
+        <div class="statistics-row">
+          <div class="statistics-product">
+            <%= link_to row[:product].name, edit_admin_product_path(row[:product]) %>
+            <span><%= row[:product].status_label %> · Браузеров: <%= row[:visitors] %></span>
+          </div>
+          <div class="statistics-bar-track" aria-hidden="true">
+            <div class="statistics-bar" style="width: <%= (row[:views] * 100.0 / @max_views).round(2) %>%"></div>
+          </div>
+          <strong class="statistics-value" aria-label="<%= @metric == 'likes' ? 'Лайков' : 'Открытий' %>: <%= row[:views] %>"><%= row[:views] %></strong>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+  <p class="helper-text">
+    <% if @metric == "likes" %>
+      Активные сохранения, добавленные за выбранный период. Снятый лайк исключается. Ранее сохранённые товары учитываются при следующем посещении витрины. Один браузер может поставить один лайк товару; это не число людей. Лайки администратора не учитываются.
+    <% else %>
+      Повторное открытие и обновление страницы считаются новым просмотром. Визиты вошедшего администратора не учитываются. Браузеры определяются по анонимной сессии: это не число людей. Учёт начался после подключения статистики.
+    <% end %>
+  </p>
+  </div>
+</section>
+<p class="statistics-update-status" role="status" data-statistics-status></p>
+
+</div>
