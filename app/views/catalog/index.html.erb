@@ -1,18 +1,18 @@
-<section class="hero" aria-labelledby="collection-title">
+﻿<section class="hero" aria-labelledby="collection-title">
   <div class="hero-copy">
     <p class="eyebrow">Новая коллекция</p>
     <h1 id="collection-title">
-      Вещи, которые<br>
-      остаются<br>
-      с вами
+      <span>Вещи,</span>
+      <span>которые</span>
+      <span class="hero-title-phrase">не меняются</span>
     </h1>
     <p class="hero-description">
       Спокойные силуэты. Продуманные детали.<br>
       Новая классика на каждый день.
     </p>
-    <a href="#catalog-title" class="text-link" data-scroll-to-catalog>
+    <a href="#catalog-title" class="text-link hero-collection-button" data-scroll-to-catalog>
       Смотреть коллекцию
-      <span aria-hidden="true">↗</span>
+      <span aria-hidden="true">→</span>
     </a>
   </div>
   <div class="hero-visual" data-hero-carousel>
@@ -23,11 +23,6 @@
     <button class="hero-playback" type="button" data-hero-playback aria-label="Приостановить смену фото" aria-pressed="false" hidden>
       <span aria-hidden="true">Ⅱ</span>
     </button>
-  </div>
-  <div class="hero-detail" aria-hidden="true">
-    <img class="hero-slide is-active" src="/images/manincoat.jpg" alt="" width="792" height="1024" data-hero-detail>
-    <img class="hero-slide hero-detail-woman" src="/images/womanincoat.jpg" alt="" width="1127" height="1920" data-hero-detail>
-    <img class="hero-slide hero-detail-couple" src="/images/mannwoman.jpg" alt="" width="485" height="640" data-hero-detail>
   </div>
 </section>
 <section class="catalog-section" aria-labelledby="catalog-title">
@@ -51,8 +46,10 @@
   <% active_filters = @selected_sizes.size + @selected_colors.size + [@min_price, @max_price].count(&:present?) %>
   <div class="catalog-controls">
     <button class="secondary-button filter-trigger" type="button" data-open-filters hidden aria-haspopup="dialog" aria-controls="filter-dialog">
-      <span aria-hidden="true">☷</span>
-      Фильтры<%= " · #{active_filters}" if active_filters.positive? %>
+      <span>Фильтры<%= " · #{active_filters}" if active_filters.positive? %></span>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+      </svg>
     </button>
     <div class="filter-panel" data-filter-panel>
       <%= form_with url: root_path, method: :get, class: "filter-form", local: true, html: { data: { preserve_catalog_scroll: true } } do |form| %>

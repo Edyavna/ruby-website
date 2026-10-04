@@ -16,7 +16,7 @@
   <body>
     <a class="skip-link" href="#main-content">Перейти к содержимому</a>
     <header class="site-header">
-      <%= link_to store_name, root_path, class: "brand" %>
+      <%= link_to store_wordmark, root_path, class: "brand" %>
       <nav class="site-nav" aria-label="Основная навигация">
         <% if admin_signed_in? %>
           <% if controller_path.start_with?("admin/") %>

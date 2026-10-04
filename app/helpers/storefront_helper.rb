@@ -15,6 +15,12 @@ module StorefrontHelper
     ENV.fetch("STORE_NAME", "LINE objects")
   end
 
+  def store_wordmark
+    return store_name unless store_name == "LINE objects"
+
+    safe_join([tag.span("LINE", class: "brand-display-word"), " objects"])
+  end
+
   def store_telegram_url(product = nil)
     username = ENV["STORE_TELEGRAM_USERNAME"].to_s.strip.delete_prefix("@")
     return unless username.match?(/\A[a-zA-Z0-9_]{5,32}\z/)
