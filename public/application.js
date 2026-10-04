@@ -1,6 +1,68 @@
 (() => {
   "use strict";
 
+  const storeMenu = document.querySelector("#store-menu");
+  const storeMenuTrigger = document.querySelector("[data-open-store-menu]");
+
+  if (storeMenu && storeMenuTrigger && typeof storeMenu.showModal === "function") {
+    let scrollPosition = 0;
+    storeMenuTrigger.setAttribute("role", "button");
+    storeMenuTrigger.setAttribute("aria-haspopup", "dialog");
+    storeMenuTrigger.setAttribute("aria-controls", "store-menu");
+    storeMenuTrigger.setAttribute("aria-expanded", "false");
+
+    storeMenuTrigger.addEventListener("click", (event) => {
+      event.preventDefault();
+      scrollPosition = window.scrollY;
+      storeMenu.classList.toggle("instant-menu", event.detail === 0);
+      storeMenu.showModal();
+      document.body.style.top = `-${scrollPosition}px`;
+      document.body.classList.add("store-menu-open");
+      storeMenuTrigger.setAttribute("aria-expanded", "true");
+    });
+
+    storeMenuTrigger.addEventListener("keydown", (event) => {
+      if (event.key === " ") {
+        event.preventDefault();
+        storeMenuTrigger.click();
+      }
+    });
+
+    storeMenu.querySelector("[data-close-store-menu]").addEventListener("click", (event) => {
+      storeMenu.classList.toggle("instant-menu", event.detail === 0);
+      storeMenu.close();
+    });
+    storeMenu.addEventListener("cancel", () => storeMenu.classList.add("instant-menu"));
+
+    const unlockPage = () => {
+      if (!document.body.classList.contains("store-menu-open")) return;
+      document.body.classList.remove("store-menu-open");
+      document.body.style.top = "";
+      window.scrollTo({ top: scrollPosition, behavior: "instant" });
+      storeMenuTrigger.setAttribute("aria-expanded", "false");
+    };
+
+    storeMenu.addEventListener("close", () => {
+      unlockPage();
+      storeMenuTrigger.focus({ preventScroll: true });
+    });
+
+    // Close before navigation so Back never restores a locked page or an open menu.
+    storeMenu.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", () => {
+        storeMenu.classList.add("instant-menu");
+        storeMenu.close();
+        unlockPage();
+      });
+    });
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) {
+        storeMenu.close();
+        unlockPage();
+      }
+    });
+  }
+
   const filterDialog = document.querySelector("#filter-dialog");
   const filterPanel = document.querySelector("[data-filter-panel]");
   const filterTrigger = document.querySelector("[data-open-filters]");

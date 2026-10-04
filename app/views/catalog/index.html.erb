@@ -1,23 +1,28 @@
-﻿<section class="hero" aria-labelledby="collection-title">
+<section class="hero" aria-labelledby="collection-title">
   <div class="hero-copy">
-    <p class="eyebrow">Избранное на каждый день</p>
-    <h1 id="collection-title">Вещи, которые<br>не меняются</h1>
-    <p class="hero-description">Спокойные силуэты. Продуманные детали.<br>Ваша новая повседневность.</p>
-    <a href="#catalog-title" class="text-link" data-scroll-to-catalog>Смотреть коллекцию <span aria-hidden="true">↗</span></a>
+    <p class="eyebrow">Новая коллекция</p>
+    <h1 id="collection-title">
+      Вещи, которые<br>
+      остаются<br>
+      с вами
+    </h1>
+    <p class="hero-description">
+      Спокойные силуэты. Продуманные детали.<br>
+      Новая классика на каждый день.
+    </p>
+    <a href="#catalog-title" class="text-link" data-scroll-to-catalog>
+      Смотреть коллекцию
+      <span aria-hidden="true">↗</span>
+    </a>
   </div>
-  <% if @featured_product %>
-    <%= link_to product_path(@featured_product, catalog: catalog_parameters), class: "hero-visual", aria: { label: @featured_product.name } do %>
-      <%= image_tag @featured_product.gallery_attachments.first, alt: @featured_product.name, fetchpriority: "high" %>
-      <span class="hero-image-label"><%= @featured_product.name %> <span aria-hidden="true">↗</span></span>
-    <% end %>
-  <% else %>
-    <div class="hero-note" aria-hidden="true">
-      <span class="hero-monogram"><%= store_name.first %>.</span>
-      <span>Objects for everyday living</span>
-    </div>
-  <% end %>
+  <div class="hero-visual">
+    <%= image_tag "/images/manincoat.jpg", alt: "Мужчина в бежевом тренче и шляпе", width: 792, height: 1024, fetchpriority: "high" %>
+    <span class="hero-image-label">01 / Новая классика</span>
+  </div>
+  <div class="hero-detail" aria-hidden="true">
+    <img src="/images/manincoat.jpg" alt="" width="792" height="1024">
+  </div>
 </section>
-
 <section class="catalog-section" aria-labelledby="catalog-title">
   <div class="section-heading">
     <div>

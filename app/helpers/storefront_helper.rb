@@ -1,4 +1,11 @@
+require "digest"
+
 module StorefrontHelper
+  def storefront_asset_path(filename)
+    digest = Digest::SHA256.file(Rails.root.join("public", filename)).hexdigest.first(12)
+    "/#{filename}?v=#{digest}"
+  end
+
   def store_name
     ENV.fetch("STORE_NAME", "LINE objects")
   end

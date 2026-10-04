@@ -1,4 +1,8 @@
-<%= link_to "← Назад к коллекции", catalog_return_path, class: "back-link", data: { catalog_back: true } %>
+<% if @product.archived? %>
+  <%= link_to "← Назад в архив", archive_path, class: "back-link" %>
+<% else %>
+  <%= link_to "← Назад к коллекции", catalog_return_path, class: "back-link", data: { catalog_back: true } %>
+<% end %>
 <article class="detail">
   <% gallery = @product.gallery_attachments %>
   <div class="detail-media">
@@ -39,7 +43,7 @@
     <% end %>
     <p class="price"><%= number_to_currency(@product.price, unit: "₽", format: "%n %u", precision: 0) %></p>
     <div class="detail-sizes">
-      <h2>Доступные размеры</h2>
+      <h2><%= @product.archived? ? "Размеры" : "Доступные размеры" %></h2>
       <div class="size-chips">
         <% @product.sizes.each do |size| %>
           <span class="size-chip"><%= size %></span>
@@ -50,7 +54,11 @@
       <% end %>
     </div>
     <div class="purchase-panel">
-      <% if store_telegram_url(@product) %>
+      <% if @product.archived? %>
+        <p class="contact-unavailable">Эта вещь больше не в продаже</p>
+        <p class="helper-text">Она уже нашла владельца или была снята с продажи.</p>
+        <%= link_to "Смотреть актуальную коллекцию", root_path, class: "secondary-button" %>
+      <% elsif store_telegram_url(@product) %>
         <%= link_to "Написать в Telegram ↗", store_telegram_url(@product), class: "primary", target: "_blank", rel: "noopener" %>
         <p class="helper-text">Поможем с размером и уточним наличие.</p>
       <% else %>
