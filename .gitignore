@@ -1,0 +1,30 @@
+# Local Bundler settings and installed gems
+/.bundle/
+/vendor/bundle/
+
+# Rails runtime files and uploaded attachments (not public/images)
+/log/*
+!/log/.keep
+/tmp/*
+!/tmp/.keep
+/storage/*
+!/storage/.keep
+
+# Local secrets; keep shareable environment examples and encrypted credentials
+.env
+.env.*
+!.env.example
+!.env.*.example
+/config/master.key
+/config/credentials/*.key
+
+# Generated assets and test coverage
+/public/assets/
+/coverage/
+
+# OS and editor temporary files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.~lock.*#
+~$*
