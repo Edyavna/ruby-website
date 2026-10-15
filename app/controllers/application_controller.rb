@@ -1,12 +1,27 @@
 class ApplicationController < ActionController::Base
-  helper_method :current_admin_user, :admin_signed_in?
+  around_action :with_current_store
+  helper_method :current_admin_user, :admin_signed_in?, :current_store, :favorites_cookie_name
 
   private
+
+  def with_current_store
+    host = request.host.downcase.delete_suffix(".").delete_prefix("[").delete_suffix("]")
+    @current_store = Store.active.joins(:store_domains).find_by!(store_domains: { hostname: host })
+    Current.set(store: @current_store) { yield }
+  end
+
+  def current_store
+    @current_store
+  end
+
+  def favorites_cookie_name
+    "favorites_visitor_#{current_store.id}"
+  end
 
   def current_admin_user
     return @current_admin_user if defined?(@current_admin_user)
 
-    @current_admin_user = AdminUser.find_by(id: session[:admin_user_id])
+    @current_admin_user = current_store.admin_users.find_by(id: session[:admin_user_id])
   end
 
   def admin_signed_in?

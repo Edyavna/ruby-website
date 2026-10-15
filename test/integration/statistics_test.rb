@@ -34,7 +34,7 @@ class StatisticsTest < ActionDispatch::IntegrationTest
   test "admin sees filtered statistics and their visits do not count" do
     ProductView.create!(product: @product, visitor_key: "recent", created_at: Time.current)
     ProductView.create!(product: @product, visitor_key: "old", created_at: 45.days.ago)
-    AdminUser.create!(email: "stats@example.com", password: "statistics-test-password")
+    create_admin(email: "stats@example.com", password: "statistics-test-password")
     get admin_login_path
     token = Nokogiri::HTML(response.body).at_css('meta[name="csrf-token"]')["content"]
     post admin_login_path, params: { authenticity_token: token, admin_login: { email: "stats@example.com", password: "statistics-test-password" } }

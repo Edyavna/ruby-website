@@ -4,7 +4,7 @@ class CartController < ApplicationController
 
   def items
     ids = Array(params[:ids]).first(100).grep(String).select { |id| id.match?(/\A\d+\z/) }
-    products = Product.visible.where(id: ids).with_attached_images.with_attached_image
+    products = current_store.products.visible.where(id: ids).with_attached_images.with_attached_image
     response.headers["Cache-Control"] = "no-store"
     render json: products.map { |product|
       image = product.gallery_attachments.first
@@ -27,7 +27,7 @@ class CartController < ApplicationController
     return invalid_cart("Добавьте товары в корзину.") unless rows.is_a?(Array) && rows.size.between?(1, 100)
     return invalid_cart unless rows.all? { |row| row.respond_to?(:permit) && row[:id].to_s.match?(/\A\d+\z/) }
 
-    products = Product.visible.where(id: rows.map { |row| row[:id] }).index_by { |product| product.id.to_s }
+    products = current_store.products.visible.where(id: rows.map { |row| row[:id] }).index_by { |product| product.id.to_s }
     total = 0.to_d
     lines = []
     requested = Hash.new(0)

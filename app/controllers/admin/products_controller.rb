@@ -1,20 +1,20 @@
-﻿module Admin
+module Admin
   class ProductsController < BaseController
     before_action :set_product, only: %i[show edit update destroy publish archive delete_image delete_brand_logo]
 
     def index
       @search_query = Product.normalize_search_query(params[:q])
-      @products = Product.search(@search_query).includes(:category).order(created_at: :desc)
+      @products = current_store.products.search(@search_query).includes(:category).order(created_at: :desc)
     end
 
     def show; end
 
     def new
-      @product = Product.new(status: :draft)
+      @product = current_store.products.build(status: :draft)
     end
 
     def create
-      @product = Product.new(product_params)
+      @product = current_store.products.build(product_params)
       assign_category_from_form
       assign_quality_category_from_form
       if @product.save
@@ -76,7 +76,7 @@
     end
 
     def set_product
-      @product = Product.find(params[:id])
+      @product = current_store.products.find(params[:id])
     end
 
     def product_params
@@ -87,6 +87,13 @@
         permitted[:brand_name] = new_brand_name
       elsif permitted.key?(:brand_id)
         permitted.delete(:brand_name)
+      end
+      {
+        category_id: current_store.categories,
+        brand_id: current_store.brands,
+        quality_category_id: current_store.quality_categories
+      }.each do |attribute, scope|
+        scope.find(permitted[attribute]) if permitted[attribute].present?
       end
       # Пустое поле загрузки не должно заменять уже сохранённые фотографии.
       uploaded_images = Array(permitted[:images]).select { |file| file.respond_to?(:original_filename) && file.original_filename.present? }
@@ -103,14 +110,14 @@
     def assign_category_from_form
       category_name = params.dig(:product, :new_category_name).to_s.strip
       return if category_name.blank?
-      @product.category = Category.find_or_create_by!(name: category_name)
+      @product.category = current_store.categories.find_or_create_by!(name: category_name)
     end
 
     def assign_quality_category_from_form
       name = params.dig(:product, :new_quality_category_name).to_s.strip.gsub(/\s+/, " ")
       return if name.blank?
 
-      @product.quality_category = QualityCategory.where("lower(name) = lower(?)", name).first || QualityCategory.new(name: name)
+      @product.quality_category = current_store.quality_categories.where("lower(name) = lower(?)", name).first || current_store.quality_categories.build(name: name)
     end
   end
 end

@@ -1,4 +1,6 @@
 class Banner < ApplicationRecord
+  include StoreOwned
+  validates :store_id, uniqueness: true
   MAX_SLIDES = 6
 
   has_many :slides, -> { order(:position, :id) }, class_name: "BannerSlide", inverse_of: :banner, dependent: :destroy

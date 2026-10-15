@@ -1,4 +1,6 @@
 class BannerSlide < ApplicationRecord
+  include StoreAttachmentOwnership
+  delegate :store, to: :banner, allow_nil: true
   belongs_to :banner, inverse_of: :slides
   has_one_attached :image
 

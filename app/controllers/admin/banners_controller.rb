@@ -17,7 +17,7 @@ module Admin
     private
 
     def set_banner
-      @banner = Banner.includes(slides: { image_attachment: :blob }).find_by(id: 1) || Banner.new(id: 1)
+      @banner = current_store.banner || current_store.build_banner
     end
 
     def banner_params

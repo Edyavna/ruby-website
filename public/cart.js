@@ -5,7 +5,7 @@
   if (tabBar) {
     const tabs = [...tabBar.querySelectorAll(".tab-bar-item")];
     const activeIndex = tabs.findIndex((tab) => tab.classList.contains("is-active"));
-    const motionKey = "store-tab-navigation:v1";
+    const motionKey = window.storeStorageKey("store-tab-navigation:v1", "session");
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (activeIndex >= 0) {
       const indicator = document.createElement("span");
@@ -58,7 +58,7 @@
     }
   }
 
-  const storageKey = "store-cart:v1";
+  const storageKey = window.storeStorageKey("store-cart:v1", "local");
   const page = document.querySelector("[data-cart-page]");
   const money = (value) => new Intl.NumberFormat("ru-RU", {
     style: "currency", currency: "RUB", maximumFractionDigits: 2

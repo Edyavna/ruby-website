@@ -4,7 +4,7 @@ class StorePagesController < ApplicationController
 
   def favorites
     ids = Array(params[:ids]).first(500).map(&:to_s).select { |id| id.match?(/\A\d+\z/) }
-    @products = Product.where(status: %w[published archived], id: ids)
+    @products = current_store.products.where(status: %w[published archived], id: ids)
       .with_attached_images.with_attached_image.index_by { |product| product.id.to_s }
     @products = ids.uniq.reverse.filter_map { |id| @products[id] }
     if params[:fragment] == "1"
@@ -16,20 +16,21 @@ class StorePagesController < ApplicationController
   end
 
   def sync_favorites
-    count_ids = Product.where(status: %w[published archived], id: Array(params[:count_ids]).first(500).map(&:to_s).select { |id| id.match?(/\A\d+\z/) }).pluck(:id)
+    count_ids = current_store.products.where(status: %w[published archived], id: Array(params[:count_ids]).first(500).map(&:to_s).select { |id| id.match?(/\A\d+\z/) }).pluck(:id)
     if admin_signed_in?
       return render json: { counts: count_ids.index_with { |id| ProductLike.where(product_id: id).count }, selected: [] }
     end
 
     ids = Array(params[:ids]).first(500).map(&:to_s).select { |id| id.match?(/\A\d+\z/) }
-    key = cookies.permanent.signed[:favorites_visitor]
+    key = cookies.permanent.signed[favorites_cookie_name]
+    key ||= cookies.permanent.signed[:favorites_visitor] if current_store.legacy_browser_state?
     unless key
       key = SecureRandom.hex(16)
-      cookies.permanent.signed[:favorites_visitor] = { value: key, httponly: true, same_site: :lax, secure: request.ssl? }
     end
+    cookies.permanent.signed[favorites_cookie_name] = { value: key, httponly: true, same_site: :lax, secure: request.ssl? }
     ProductLike.transaction do
-      product_ids = Product.where(status: %w[published archived], id: ids).pluck(:id)
-      ProductLike.where(visitor_key: key).where.not(product_id: product_ids).delete_all
+      product_ids = current_store.products.where(status: %w[published archived], id: ids).pluck(:id)
+      ProductLike.where(visitor_key: key, product_id: current_store.products.select(:id)).where.not(product_id: product_ids).delete_all
       rows = product_ids.map { |id| { product_id: id, visitor_key: key, created_at: Time.current } }
       ProductLike.insert_all(rows, unique_by: [:visitor_key, :product_id]) if rows.any?
     end
@@ -42,12 +43,12 @@ class StorePagesController < ApplicationController
   end
 
   def archive
-    @products = Product.archived.order(updated_at: :desc)
+    @products = current_store.products.archived.order(updated_at: :desc)
       .with_attached_images.with_attached_image
   end
 
   def archived_product
-    @product = Product.archived.find(params[:id])
+    @product = current_store.products.archived.find(params[:id])
     ProductView.record(@product, session) unless admin_signed_in? || request.headers["Sec-Purpose"].to_s.include?("prefetch")
     render "products/show"
   end

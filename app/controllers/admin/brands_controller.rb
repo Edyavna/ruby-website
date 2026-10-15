@@ -4,7 +4,7 @@ module Admin
     before_action :set_return_product
 
     def new
-      @brand = Brand.new
+      @brand = current_store.brands.build
       render :edit
     end
 
@@ -12,7 +12,7 @@ module Admin
     end
 
     def create
-      @brand = Brand.new
+      @brand = current_store.brands.build
       save_brand
     end
 
@@ -35,7 +35,7 @@ module Admin
       @return_query = Product.normalize_search_query(params[:q]).presence
       @return_path = if @return_product_id == "new"
         new_admin_product_path(q: @return_query)
-      elsif (product = Product.find_by(id: @return_product_id))
+      elsif (product = current_store.products.find_by(id: @return_product_id))
         edit_admin_product_path(product, q: @return_query)
       else
         @return_product_id = nil
@@ -44,7 +44,7 @@ module Admin
     end
 
     def set_brand
-      @brand = Brand.find(params[:id])
+      @brand = current_store.brands.find(params[:id])
     end
 
     def save_brand

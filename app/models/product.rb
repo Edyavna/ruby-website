@@ -1,4 +1,5 @@
-﻿class Product < ApplicationRecord
+class Product < ApplicationRecord
+  include StoreOwned
   STATUS_LABELS = { draft: "Черновик", published: "На витрине", archived: "В архиве" }.freeze
   SIZE_OPTIONS = %w[XS S M L XL XXL].freeze
   IMAGE_CONTENT_TYPES = %w[image/jpeg image/png image/webp].freeze
@@ -32,6 +33,7 @@
   validates :quantity, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: 99_999 }
   validate :validate_attached_images
   validate :validate_brand_logo
+  validate :related_records_belong_to_store
 
   scope :visible, -> { published.order(created_at: :desc) }
   scope :in_category, ->(category_id) { where(category_id:) if category_id.present? }
@@ -92,10 +94,11 @@
   end
 
   def resolve_brand
+    return unless store
     if brand_id_changed?
       self.brand_name = brand&.name
     elsif brand_name_changed?
-      self.brand = brand_name.present? ? (Brand.where("lower(name) = lower(?)", brand_name).first || Brand.new(name: brand_name)) : nil
+      self.brand = brand_name.present? ? (store.brands.where("lower(name) = lower(?)", brand_name).first || store.brands.build(name: brand_name)) : nil
     elsif brand
       self.brand_name = brand.name
     end
@@ -110,6 +113,12 @@
     return unless brand && attachment_changes["brand_logo"].present? && brand_logo.attached?
 
     brand.logo.attach(brand_logo.blob)
+  end
+
+  def related_records_belong_to_store
+    { category: category, brand: brand, quality_category: quality_category }.each do |name, record|
+      errors.add(name, "принадлежит другому магазину") if record && record.store_id != store_id
+    end
   end
 end
 

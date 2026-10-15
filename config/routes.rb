@@ -12,6 +12,7 @@ Rails.application.routes.draw do
   get "archive/:id", to: "store_pages#archived_product", as: :archived_product
 
   namespace :admin do
+    resource :store_settings, only: %i[edit update], controller: "store_settings"
     resource :banner, only: %i[edit update], controller: "banners"
     get "menu", to: "statistics#menu", as: :menu
     get "statistics", to: "statistics#index", as: :statistics

@@ -1,18 +1,18 @@
-﻿class CatalogController < ApplicationController
+class CatalogController < ApplicationController
   def index
-    @banner = Banner.includes(slides: { image_attachment: :blob }).find_by(id: 1) || Banner.new
-    @categories = Category.order(:name)
+    @banner = current_store.banner || current_store.build_banner
+    @categories = current_store.categories.order(:name)
     @available_sizes = Product::SIZE_OPTIONS
     @selected_sizes = filter_values(params[:sizes].presence || params[:size]) & @available_sizes
-    @available_colors = Product.visible.reorder(:color).where.not(color: [nil, ""]).distinct.pluck(:color)
+    @available_colors = current_store.products.visible.reorder(:color).where.not(color: [nil, ""]).distinct.pluck(:color)
     @selected_colors = filter_values(params[:colors]) & @available_colors
     @min_price = price_parameter(:min_price)
     @max_price = price_parameter(:max_price)
     @min_price, @max_price = @max_price, @min_price if @min_price && @max_price && @min_price > @max_price
-    @price_limit = [Product.visible.maximum(:price).to_f.ceil, @min_price.to_f.ceil, @max_price.to_f.ceil, 1].max
+    @price_limit = [current_store.products.visible.maximum(:price).to_f.ceil, @min_price.to_f.ceil, @max_price.to_f.ceil, 1].max
     @search_query = Product.normalize_search_query(params[:q])
-    @featured_product = Product.visible.joins(:images_attachments).first || Product.visible.joins(:image_attachment).first
-    @products = Product.visible
+    @featured_product = current_store.products.visible.joins(:images_attachments).first || current_store.products.visible.joins(:image_attachment).first
+    @products = current_store.products.visible
                         .search(@search_query)
                         .includes(:category)
                         .in_category(params[:category_id])

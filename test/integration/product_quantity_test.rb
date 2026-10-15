@@ -3,7 +3,7 @@ require_relative "../test_helper"
 class ProductQuantityTest < ActionDispatch::IntegrationTest
   setup do
     @product = create_search_product
-    AdminUser.create!(email: "quantity@example.com", password: "quantity-test-password")
+    create_admin(email: "quantity@example.com", password: "quantity-test-password")
     get admin_login_path
     token = Nokogiri::HTML(response.body).at_css('meta[name="csrf-token"]')["content"]
     post admin_login_path, params: { authenticity_token: token, admin_login: { email: "quantity@example.com", password: "quantity-test-password" } }

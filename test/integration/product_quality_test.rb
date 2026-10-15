@@ -3,7 +3,7 @@ require_relative "../test_helper"
 class ProductQualityTest < ActionDispatch::IntegrationTest
   setup do
     @product = create_search_product
-    AdminUser.create!(email: "quality@example.com", password: "quality-test-password")
+    create_admin(email: "quality@example.com", password: "quality-test-password")
     get admin_login_path
     token = Nokogiri::HTML(response.body).at_css('meta[name="csrf-token"]')["content"]
     post admin_login_path, params: { authenticity_token: token, admin_login: { email: "quality@example.com", password: "quality-test-password" } }
@@ -45,7 +45,7 @@ class ProductQualityTest < ActionDispatch::IntegrationTest
       assert_response :unprocessable_entity
     end
     patch admin_product_path(@product), params: { product: { quality_category_id: 99999999 } }, headers: @headers
-    assert_response :unprocessable_entity
+    assert_response :not_found
     patch admin_product_path(@product), params: { product: { new_quality_category_name: "x" * 81 } }, headers: @headers
     assert_response :unprocessable_entity
   end

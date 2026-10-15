@@ -1,9 +1,10 @@
 class Brand < ApplicationRecord
+  include StoreOwned
   before_destroy :clear_product_brand_names
   has_many :products, dependent: :nullify
   has_one_attached :logo
   normalizes :name, with: ->(value) { value.strip.gsub(/\s+/, " ") }
-  validates :name, presence: true, length: { maximum: 80 }, uniqueness: { case_sensitive: false }
+  validates :name, presence: true, length: { maximum: 80 }, uniqueness: { case_sensitive: false, scope: :store_id }
   validates :description, length: { maximum: 2000 }
   validate :validate_logo
   after_update :sync_product_brand_names

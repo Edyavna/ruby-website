@@ -49,7 +49,7 @@ class BannerEditorTest < ActionDispatch::IntegrationTest
       "1" => slide_attributes(position: 0, alt: "Первое фото")
     } } }, headers: @headers
     assert_redirected_to edit_admin_banner_path
-    banner = Banner.find(1)
+    banner = Store.find_by!(slug: "main").banner
     assert_equal ["Первое фото", "Второе фото"], banner.slides.map(&:alt)
     slide = banner.slides.first
     blob_id = slide.image.blob_id
@@ -149,7 +149,7 @@ class BannerEditorTest < ActionDispatch::IntegrationTest
   end
 
   def sign_in
-    AdminUser.create!(email: "banner@example.com", password: "banner-test-password")
+    create_admin(email: "banner@example.com", password: "banner-test-password")
     get admin_login_path
     token = Nokogiri::HTML(response.body).at_css('meta[name="csrf-token"]')["content"]
     post admin_login_path, params: { authenticity_token: token, admin_login: { email: "banner@example.com", password: "banner-test-password" } }

@@ -1,8 +1,8 @@
 (() => {
   "use strict";
 
-  const stateKey = "store-home-state:v1";
-  const returnKey = "store-home-return:v1";
+  const stateKey = window.storeStorageKey("store-home-state:v1", "session");
+  const returnKey = window.storeStorageKey("store-home-return:v1", "session");
   const home = document.querySelector("[data-home-tab]");
   if (!home) return;
   const isHome = Boolean(document.querySelector(".catalog-section"));

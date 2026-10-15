@@ -71,7 +71,7 @@ class ProductBrandTest < ActionDispatch::IntegrationTest
   private
 
   def sign_in
-    AdminUser.create!(email: "brand@example.com", password: "brand-test-password")
+    create_admin(email: "brand@example.com", password: "brand-test-password")
     get admin_login_path
     token = Nokogiri::HTML(response.body).at_css('meta[name="csrf-token"]')["content"]
     post admin_login_path, params: { authenticity_token: token, admin_login: { email: "brand@example.com", password: "brand-test-password" } }

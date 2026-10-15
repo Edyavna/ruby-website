@@ -61,7 +61,7 @@
     }
   });
 
-  const favoriteKey = "store-favorites:v1";
+  const favoriteKey = window.storeStorageKey("store-favorites:v1", "local");
   const favoritesPage = document.querySelector("[data-favorites-page]");
   const readFavorites = () => {
     const stored = JSON.parse(localStorage.getItem(favoriteKey) || "[]");
@@ -604,7 +604,7 @@
 
   const saveCatalogScroll = () => {
     try {
-      sessionStorage.setItem("pending-catalog-scroll", String(window.scrollY));
+      sessionStorage.setItem(window.storeStorageKey("pending-catalog-scroll", "session"), String(window.scrollY));
     } catch {
       // Navigation remains available when browser storage is disabled.
     }
@@ -639,7 +639,7 @@
   document.querySelectorAll("[data-catalog-product], .hero-visual").forEach((link) => {
     link.addEventListener("click", () => {
       try {
-        sessionStorage.setItem("catalog-position", JSON.stringify({
+        sessionStorage.setItem(window.storeStorageKey("catalog-position", "session"), JSON.stringify({
           url: location.pathname + location.search,
           y: window.scrollY
         }));
@@ -652,7 +652,7 @@
   document.querySelectorAll("[data-catalog-back]").forEach((link) => {
     link.addEventListener("click", () => {
       try {
-        sessionStorage.setItem("restore-catalog", "true");
+        sessionStorage.setItem(window.storeStorageKey("restore-catalog", "session"), "true");
       } catch {
         // The return link still preserves the filters without storage.
       }
@@ -661,13 +661,13 @@
 
   if (document.querySelector(".catalog-section")) {
     try {
-      const pendingScroll = sessionStorage.getItem("pending-catalog-scroll");
-      sessionStorage.removeItem("pending-catalog-scroll");
+      const pendingScroll = sessionStorage.getItem(window.storeStorageKey("pending-catalog-scroll", "session"));
+      sessionStorage.removeItem(window.storeStorageKey("pending-catalog-scroll", "session"));
       const navigation = performance.getEntriesByType("navigation")[0];
-      const shouldRestore = sessionStorage.getItem("restore-catalog") === "true" ||
+      const shouldRestore = sessionStorage.getItem(window.storeStorageKey("restore-catalog", "session")) === "true" ||
         navigation?.type === "back_forward";
-      sessionStorage.removeItem("restore-catalog");
-      const saved = JSON.parse(sessionStorage.getItem("catalog-position") || "null");
+      sessionStorage.removeItem(window.storeStorageKey("restore-catalog", "session"));
+      const saved = JSON.parse(sessionStorage.getItem(window.storeStorageKey("catalog-position", "session")) || "null");
       const restoreY = pendingScroll === null ?
         (shouldRestore && saved?.url === location.pathname + location.search ? saved.y : null) :
         Number(pendingScroll);

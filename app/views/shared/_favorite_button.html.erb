@@ -1,6 +1,7 @@
 <% show_count = local_assigns.fetch(:show_count, false) %>
 <% likes_count = show_count ? product.product_likes.count : 0 %>
-<% liked_here = show_count && cookies.signed[:favorites_visitor].present? && product.product_likes.exists?(visitor_key: cookies.signed[:favorites_visitor]) %>
+<% visitor_key = cookies.signed[favorites_cookie_name] || (cookies.signed[:favorites_visitor] if current_store.legacy_browser_state?) %>
+<% liked_here = show_count && visitor_key.present? && product.product_likes.exists?(visitor_key: visitor_key) %>
 <button class="favorite-button <%= 'detail-favorite-button' if show_count %>" type="button" data-favorite-id="<%= product.id %>" data-product-name="<%= product.name %>" data-server-like-count="<%= likes_count %>" data-server-liked="<%= !!liked_here %>" data-count-editable="<%= !admin_signed_in? %>" aria-label="Добавить в избранное: <%= product.name %>" aria-pressed="false" hidden>
   <% if show_count %>
     <span class="visually-hidden" data-like-count aria-hidden="true"><%= likes_count %></span>

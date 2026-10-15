@@ -16,17 +16,20 @@ module StorefrontHelper
   end
 
   def store_name
-    ENV.fetch("STORE_NAME", "LINE objects")
+    current_store.name
   end
 
   def store_wordmark
+    if current_store.logo.attached?
+      return safe_join([image_tag(current_store.logo, alt: "", class: "store-logo"), store_name])
+    end
     return store_name unless store_name == "LINE objects"
 
     safe_join([tag.span("LINE", class: "brand-display-word"), " objects"])
   end
 
   def store_telegram_url(product = nil)
-    username = ENV["STORE_TELEGRAM_USERNAME"].to_s.strip.delete_prefix("@")
+    username = current_store.telegram_username.to_s
     return unless username.match?(/\A[a-zA-Z0-9_]{5,32}\z/)
 
     url = "https://t.me/#{username}"
@@ -34,6 +37,12 @@ module StorefrontHelper
 
     message = "Здравствуйте! Интересует #{product.name}. #{product_url(product)}"
     "#{url}?#{ { text: message }.to_query }"
+  end
+
+  def store_theme_style
+    current_store.theme_settings.filter_map do |key, value|
+      "--#{key.tr('_', '-')}: #{value}" if Store::THEME_KEYS.include?(key) && value.is_a?(String) && value.match?(/\A#[0-9a-fA-F]{6}\z/)
+    end.join("; ")
   end
 
   def catalog_parameters

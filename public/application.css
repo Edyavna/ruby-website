@@ -4367,3 +4367,21 @@ body.store-menu-open {
     padding: 16px;
   }
 }
+
+.brand:has(.store-logo) {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.store-logo {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.store-logo-preview {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+}

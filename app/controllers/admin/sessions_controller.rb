@@ -13,10 +13,12 @@
       password = params.dig(:admin_login, :password).to_s
       admin_user = AdminUser.authenticate_by(email:, password:)
 
-      if admin_user
+      if admin_user && current_store.store_memberships.exists?(admin_user_id: admin_user.id)
+        return_to = session[:admin_return_to]
         reset_session
         session[:admin_user_id] = admin_user.id
-        redirect_to session.delete(:admin_return_to).presence || admin_root_path, notice: "Вы вошли в админ-панель."
+        destination = return_to.to_s.start_with?("/admin/") && !return_to.to_s.start_with?("//") ? return_to : admin_root_path
+        redirect_to destination, notice: "Вы вошли в админ-панель."
       else
         flash.now[:alert] = "Неверный email или пароль."
         render :new, status: :unprocessable_entity

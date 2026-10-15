@@ -6,7 +6,7 @@ class CartIntegrationTest < ActionDispatch::IntegrationTest
     @archived = create_search_product(name: "Архив", status: :archived)
     @draft = create_search_product(name: "Черновик", status: :draft)
     @previous_contact = ENV["STORE_TELEGRAM_USERNAME"]
-    ENV["STORE_TELEGRAM_USERNAME"] = "test_seller"
+    Current.store.update!(telegram_username: "test_seller")
   end
 
   teardown do
@@ -81,7 +81,7 @@ class CartIntegrationTest < ActionDispatch::IntegrationTest
     payload = { items: [{ id: @product.id, size: "", quantity: 1 }] }
     post cart_checkout_path, params: payload, headers: @headers, as: :json
     assert_response :success
-    ENV.delete("STORE_TELEGRAM_USERNAME")
+    Store.find_by!(slug: "main").update!(telegram_username: nil)
     post cart_checkout_path, params: payload, headers: @headers, as: :json
     assert_response :unprocessable_entity
   end

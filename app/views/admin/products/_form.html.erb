@@ -31,7 +31,7 @@
         </div>
         <div class="form-field">
           <%= form.label :category_id, "Категория" %>
-          <%= form.collection_select :category_id, Category.order(:name), :id, :name, { include_blank: "Выберите категорию" } %>
+          <%= form.collection_select :category_id, current_store.categories.order(:name), :id, :name, { include_blank: "Выберите категорию" } %>
         </div>
       </div>
       <div class="form-field">
@@ -47,7 +47,7 @@
     <div class="form-grid">
       <div class="form-field">
         <%= form.label :quality_category_id, "Категория качества" %>
-        <%= form.collection_select :quality_category_id, QualityCategory.ordered, :id, :name, { include_blank: "Выберите состояние" } %>
+        <%= form.collection_select :quality_category_id, current_store.quality_categories.ordered, :id, :name, { include_blank: "Выберите состояние" } %>
       </div>
       <div class="form-field">
         <%= label_tag "product_new_quality_category_name", "Своё состояние" %>

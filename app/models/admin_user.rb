@@ -1,4 +1,7 @@
 class AdminUser < ApplicationRecord
+  has_many :store_memberships, dependent: :destroy
+  has_many :stores, through: :store_memberships
+
   has_secure_password
 
   before_validation :normalize_email
