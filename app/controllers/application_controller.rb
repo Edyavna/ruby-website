@@ -7,6 +7,14 @@ class ApplicationController < ActionController::Base
   def with_current_store
     host = request.host.downcase.delete_suffix(".").delete_prefix("[").delete_suffix("]")
     @current_store = Store.active.joins(:store_domains).find_by!(store_domains: { hostname: host })
+    unless controller_path.start_with?("admin/")
+      path = Rails.root.join("app/views/stores", @current_store.slug)
+      if StoreFrontend.installed?(@current_store.slug)
+        @_lookup_context = ActionView::LookupContext.new([path.to_s], details_for_lookup, _prefixes)
+      else
+        prepend_view_path path
+      end
+    end
     Current.set(store: @current_store) { yield }
   end
 

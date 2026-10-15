@@ -1,0 +1,20 @@
+<section class="store-section about-store" aria-labelledby="about-title">
+  <h1 id="about-title">О нас</h1>
+  <% if current_store.about_text.present? %>
+    <div class="about-story">
+      <%= simple_format current_store.about_text %>
+    </div>
+  <% else %>
+  <p class="about-lead"><%= store_name %> — небольшой магазин вещей с характером.</p>
+  <div class="about-story">
+    <p>Мы собираем одежду, кроссовки и аксессуары, которые хочется носить каждый день. Нам близки спокойные силуэты, интересные фактуры и детали, которые замечаешь не сразу.</p>
+    <h2>Выбираем с вниманием</h2>
+    <p>В нашей коллекции соседствуют знакомые марки и неожиданные находки. Каждую вещь мы представляем как часть настоящего гардероба — для прогулок, встреч и обычных дней.</p>
+    <h2>Всегда на связи</h2>
+    <p>Если хочется узнать больше о вещи, уточнить замеры или обсудить доставку, напишите нам. Поможем разобраться в деталях и сделать свой выбор.</p>
+    <% if store_telegram_url %>
+      <%= link_to "Написать нам в Telegram", store_telegram_url, class: "secondary-button", target: "_blank", rel: "noopener" %>
+    <% end %>
+  </div>
+  <% end %>
+</section>

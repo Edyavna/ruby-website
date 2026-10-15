@@ -1,8 +1,5 @@
 <nav class="store-menu-links" aria-label="Разделы админ-панели">
   <%= link_to "Товары", admin_products_path, aria: { current: ("page" if controller_path == "admin/products") } %>
   <%= link_to "Баннер", edit_admin_banner_path, aria: { current: ("page" if controller_path == "admin/banners") } %>
-  <% if current_store.store_memberships.owner.exists?(admin_user_id: current_admin_user.id) %>
-    <%= link_to "Магазин", edit_admin_store_settings_path, aria: { current: ("page" if controller_path == "admin/store_settings") } %>
-  <% end %>
   <%= link_to "Статистика", admin_statistics_path, aria: { current: ("page" if controller_path == "admin/statistics" && action_name == "index") } %>
 </nav>

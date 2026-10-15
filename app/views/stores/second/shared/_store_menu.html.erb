@@ -1,0 +1,13 @@
+<dialog id="store-menu" class="store-menu" aria-label="Меню магазина">
+  <div class="store-menu-inner">
+    <div class="store-menu-header">
+      <%= link_to store_wordmark, root_path, class: "brand" %>
+      <button class="icon-button" type="button" data-close-store-menu aria-label="Закрыть меню" autofocus>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+    <%= render(controller_path.start_with?("admin/") ? "shared/admin_navigation" : "shared/store_navigation") %>
+  </div>
+</dialog>

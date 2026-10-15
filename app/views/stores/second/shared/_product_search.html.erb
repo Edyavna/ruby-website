@@ -1,0 +1,20 @@
+<%= form_with url: search_url, method: :get, class: "catalog-search", local: true, html: { role: "search", data: { preserve_catalog_scroll: true } } do |form| %>
+  <% context.each do |key, value| %>
+    <% Array(value).each do |item| %>
+      <%= hidden_field_tag(value.is_a?(Array) ? "#{key}[]" : key, item, id: nil) if item.present? %>
+    <% end %>
+  <% end %>
+  <div class="search-field">
+    <%= form.label :q, "Поиск товаров", for: input_id, class: "visually-hidden" %>
+    <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="1.5" />
+      <path d="m16 16 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+    </svg>
+    <%= form.search_field :q, id: input_id, value: query, placeholder: "Название, цвет или категория", maxlength: Product::SEARCH_QUERY_LIMIT, autocomplete: "off", enterkeyhint: "search", aria: { describedby: "#{input_id}-help" } %>
+    <% if query.present? %>
+      <%= link_to "×", search_url_with_context, class: "search-clear", aria: { label: "Очистить поиск" }, data: { preserve_catalog_scroll: true } %>
+    <% end %>
+  </div>
+  <%= form.submit "Найти", class: "primary search-submit" %>
+  <span id="<%= input_id %>-help" class="visually-hidden">Поиск по названию, цвету, описанию и категории. Нажмите Enter или «Найти».</span>
+<% end %>

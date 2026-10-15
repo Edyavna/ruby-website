@@ -1,6 +1,30 @@
 require_relative "../test_helper"
 
 class BannerEditorTest < ActionDispatch::IntegrationTest
+  test "banner can be hidden and restored without losing content" do
+    sign_in
+    prepare_editor
+    assert_select 'input[type="checkbox"][name="banner[hidden]"]'
+    patch admin_banner_path, params: { banner: { hidden: "1" } }, headers: @headers
+    assert_response :redirect
+    banner = Current.store.banner.reload
+    assert banner.hidden?
+    original_title = banner.title
+    get root_path
+    assert_response :success
+    assert_select '.hero', count: 0
+    assert_select 'h1#catalog-title', text: "Коллекция"
+    assert_select '.catalog-section--without-banner', count: 1
+    assert_select '.category-tabs', count: 1
+    patch admin_banner_path, params: { banner: { hidden: "0" } }, headers: @headers
+    assert_response :redirect
+    assert_not banner.reload.hidden?
+    assert_equal original_title, banner.title
+    get root_path
+    assert_select '.hero', count: 1
+    assert_select 'h2#catalog-title', count: 1
+  end
+
   test "editing and updating banner require admin authentication" do
     get edit_admin_banner_path
     assert_redirected_to admin_login_path

@@ -1,0 +1,151 @@
+<% if @product.archived? %>
+  <%= link_to "← Назад в архив", archive_path, class: "back-link" %>
+<% else %>
+  <%= link_to "← Назад к коллекции", catalog_return_path, class: "back-link", data: { catalog_back: true } %>
+<% end %>
+<article class="detail">
+  <% gallery = @product.gallery_attachments %>
+  <div class="detail-media">
+    <% if gallery.any? %>
+      <div class="product-gallery" data-gallery>
+        <div class="gallery-main" aria-label="Фотографии товара">
+          <% gallery.each_with_index do |attachment, index| %>
+            <%= image_tag attachment, alt: "#{@product.name}, фото #{index + 1}", class: (index.zero? ? "is-active" : ""), aria: { hidden: !index.zero? }, data: { gallery_image: index } %>
+          <% end %>
+        </div>
+        <% if gallery.length > 1 %>
+          <div class="gallery-toolbar">
+            <div class="gallery-thumbs" aria-label="Выбрать фотографию">
+              <% gallery.each_with_index do |attachment, index| %>
+                <button type="button" class="gallery-thumb <%= 'is-active' if index.zero? %>" data-gallery-button="<%= index %>" aria-label="Фото <%= index + 1 %>" aria-pressed="<%= index.zero? %>">
+                  <%= image_tag attachment, alt: "", loading: "lazy" %>
+                </button>
+              <% end %>
+            </div>
+            <span class="gallery-counter" data-gallery-counter aria-live="polite">1 / <%= gallery.length %></span>
+          </div>
+        <% end %>
+      </div>
+    <% else %>
+      <div class="product-image large">
+        <div class="image-placeholder" aria-hidden="true">
+          <span class="placeholder-mark"><%= @product.name.first %></span>
+          <span class="placeholder-caption">Фото скоро появится</span>
+        </div>
+      </div>
+    <% end %>
+  </div>
+  <div class="detail-copy">
+    <header class="detail-summary">
+      <% if @product.brand_name.present? %>
+        <div class="product-brand detail-brand">
+          <span class="brand-name"><%= @product.brand_name %></span>
+          <% if @product.display_brand_logo.attached? %>
+            <span class="brand-logo-frame">
+              <%= image_tag @product.display_brand_logo, alt: "", width: 120, height: 80, decoding: "async" %>
+            </span>
+          <% end %>
+        </div>
+      <% end %>
+      <div class="detail-topline">
+        <p class="detail-condition">Состояние: <%= @product.quality_category&.name || "уточняется" %></p>
+      </div>
+      <div class="detail-facts">
+        <h1><%= @product.name %></h1>
+        <% unless @product.archived? %>
+          <p class="price"><%= number_to_currency(@product.price, unit: "₽", format: "%n %u", precision: 0) %></p>
+        <% end %>
+      </div>
+    </header>
+    <% if @product.archived? || @product.sizes.empty? %>
+      <div class="detail-sizes">
+        <h2><%= @product.archived? ? "Размеры" : "Доступные размеры" %></h2>
+        <div class="size-chips">
+          <% @product.sizes.each do |size| %>
+            <span class="size-chip"><%= size %></span>
+          <% end %>
+        </div>
+        <% if @product.sizes.empty? %>
+          <p class="muted">Размеры уточняются.</p>
+        <% end %>
+      </div>
+    <% end %>
+    <div class="purchase-panel">
+      <% unless @product.archived? %>
+        <form class="cart-add-form" data-cart-add data-product-id="<%= @product.id %>" data-stock="<%= @product.quantity %>">
+          <% if @product.sizes.any? %>
+            <fieldset class="size-picker" data-size-picker>
+              <legend class="visually-hidden">Выберите размер</legend>
+              <div class="size-picker-scroll">
+                <div class="size-picker-track" data-size-track>
+                  <% @product.sizes.each_with_index do |size, index| %>
+                    <div class="size-picker-choice">
+                      <input class="visually-hidden" type="radio" id="cart-size-<%= index %>" name="size" value="<%= size %>" required <%= 'checked' if index.zero? %>>
+                      <label class="size-picker-option" for="cart-size-<%= index %>"><%= size %></label>
+                    </div>
+                  <% end %>
+                </div>
+              </div>
+            </fieldset>
+          <% end %>
+          <button type="submit" class="primary" data-cart-add-button hidden>Добавить в корзину</button>
+          <div class="cart-item-controls" data-product-quantity hidden>
+            <div class="cart-quantity" role="group" aria-label="Количество в корзине">
+              <button type="button" data-product-minus aria-label="Убрать один товар из корзины">−</button>
+              <output data-product-count aria-live="polite"></output>
+              <button type="button" data-product-plus aria-label="Добавить один товар в корзину">+</button>
+            </div>
+            <button type="button" class="text-link" data-product-remove>Удалить</button>
+          </div>
+          <p class="helper-text" data-product-cart-state role="status"></p>
+          <p class="helper-text" role="status" data-cart-add-status></p>
+        </form>
+      <% end %>
+      <div class="product-secondary-actions">
+        <%= render "shared/favorite_button", product: @product, show_count: true %>
+        <button type="button" class="product-share-button" data-share-product data-share-title="<%= @product.name %>" data-share-url="<%= @product.archived? ? archived_product_url(@product) : product_url(@product) %>" hidden>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 16V3m-4 4 4-4 4 4M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>Поделиться</span>
+        </button>
+      </div>
+      <p class="helper-text product-share-status" data-share-status role="status" aria-live="polite"></p>
+      <input class="product-share-link" data-share-link type="text" readonly aria-label="Ссылка на товар" hidden>
+      <div class="purchase-contact">
+        <% if @product.archived? %>
+          <p class="contact-unavailable">Эта вещь больше не в продаже</p>
+          <p class="helper-text">Она уже нашла владельца или была снята с продажи.</p>
+          <%= link_to "Смотреть актуальную коллекцию", root_path, class: "secondary-button" %>
+        <% elsif store_telegram_url(@product) %>
+          <%= link_to "Задать вопрос в Telegram ↗", store_telegram_url(@product), class: "text-link", target: "_blank", rel: "noopener" %>
+        <% else %>
+          <p class="contact-unavailable">Контакт магазина пока недоступен</p>
+        <% end %>
+      </div>
+    </div>
+    <section class="detail-description" data-product-info>
+      <nav class="category-tabs product-info-tabs" aria-label="Информация о товаре" data-product-info-tabs>
+        <a id="item-info-tab" href="#item-info" class="active">О вещи</a>
+        <a id="brand-info-tab" href="#brand-info">О бренде</a>
+      </nav>
+      <section id="item-info" aria-labelledby="item-info-tab" data-product-info-panel>
+        <% if @product.description.present? %>
+          <%= simple_format @product.description %>
+        <% else %>
+          <p>Описание вещи пока не добавлено.</p>
+        <% end %>
+      </section>
+      <section id="brand-info" aria-labelledby="brand-info-tab" data-product-info-panel>
+        <% if @product.brand_name.present? %>
+          <h2><%= @product.brand_name %></h2>
+        <% end %>
+        <% if @product.brand&.description.present? %>
+          <%= simple_format @product.brand.description %>
+        <% else %>
+          <p>Информация о бренде пока не добавлена.</p>
+        <% end %>
+      </section>
+    </section>
+  </div>
+</article>

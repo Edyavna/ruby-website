@@ -1,0 +1,269 @@
+:root {
+  --paper: #000000;
+  --surface: #0c0c0c;
+  --surface-soft: #151515;
+  --ink: #e4e4e1;
+  --muted: #a0a09b;
+  --line: #303030;
+  --accent: #deded9;
+  --accent-hover: #ffffff;
+  --radius-control: 2px;
+  --radius-image: 0px;
+  --radius-panel: 2px;
+  --campaign-display-font: "Helvetica Neue", "Segoe UI", Arial, sans-serif;
+  --brand-edit-accent: #deded9;
+  --brand-edit-hover: #ffffff;
+  font-family: var(--campaign-display-font);
+  font-weight: 300;
+  color-scheme: dark;
+}
+
+body {
+  background: var(--paper);
+  font-weight: 300;
+  letter-spacing: 0.01em;
+}
+
+.site-header {
+  min-height: 100px;
+  border-bottom: 1px solid var(--line);
+}
+
+.site-header .brand,
+.store-menu-header .brand {
+  font-family: var(--campaign-display-font);
+  font-size: 38px;
+  font-weight: 200;
+  letter-spacing: -0.075em;
+}
+
+.site-header .brand::after,
+.store-menu-header .brand::after {
+  content: ".";
+  color: var(--muted);
+}
+
+h1,
+h2,
+h3,
+.admin-heading h1,
+.auth-card h1,
+.store-menu-links a,
+.statistics-metric-trigger {
+  font-family: var(--campaign-display-font);
+  font-weight: 300;
+  letter-spacing: -0.025em;
+}
+
+.admin-heading {
+  margin-bottom: 32px;
+}
+
+.eyebrow,
+label,
+th,
+.nav-link,
+.status-badge,
+.result-count {
+  font-weight: 300;
+}
+
+.eyebrow {
+  text-transform: none;
+  letter-spacing: 0.025em;
+}
+
+input,
+select,
+textarea {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+  border-radius: 2px;
+  font-weight: 300;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #858580;
+}
+
+.primary,
+.button,
+input[type="submit"],
+.brand-edit-button,
+.brand-editor-save {
+  background: var(--accent);
+  color: #000000;
+  border: 1px solid var(--accent);
+  border-radius: 2px;
+  font-weight: 400;
+}
+
+.primary:hover,
+.button:hover,
+input[type="submit"]:hover {
+  color: #000000;
+  background: var(--accent-hover);
+}
+
+.secondary-button,
+.brand-editor-close,
+.brand-editor-tab,
+.table-actions a,
+.table-actions button {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--line);
+  border-radius: 2px;
+  font-weight: 300;
+}
+
+.auth-card,
+.admin-table-wrap,
+.form-section,
+.banner-text-preview,
+.banner-slide-editor,
+.brand-editor-panel,
+.brand-editor,
+.brand-unsaved,
+.brand-editor-section,
+.brand-editor-preview,
+.statistics-chart,
+.statistics-summary,
+.empty-state {
+  background: var(--surface);
+  border-color: var(--line);
+  border-radius: 2px;
+  box-shadow: none;
+}
+
+.auth-card {
+  margin-top: 40px;
+  padding: 36px;
+}
+
+table,
+thead,
+th,
+td {
+  background: transparent;
+  border-color: var(--line);
+}
+
+thead,
+.admin-thumbnail,
+.image-preview,
+.banner-crop-preview,
+.banner-crop-frame {
+  background: var(--surface-soft);
+}
+
+.admin-product-cell strong {
+  font-weight: 400;
+}
+
+.status-badge {
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.status-published {
+  border-color: #62625e;
+  background: #20201e;
+  color: #e4e4e1;
+}
+
+.status-draft,
+.status-archived {
+  background: #131313;
+  color: #b0b0a9;
+}
+
+.flash,
+.flash-notice {
+  border-color: #484840;
+  background: #171815;
+  color: #d1d6c7;
+}
+
+.form-errors,
+.flash-alert {
+  border-color: #74504f;
+  background: #211414;
+  color: #f2b5ad;
+}
+
+.table-actions .danger-link,
+.table-actions .danger-button,
+.brand-editor-danger {
+  color: #efa9a1;
+}
+
+.statistics-periods,
+.statistics-period,
+.statistics-metric-menu,
+.sort-menu,
+.filter-dialog {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 2px;
+}
+
+.statistics-bar-track {
+  background: #242424;
+}
+
+.statistics-bar,
+.statistics-bar-fill {
+  background: #b8b8b0;
+}
+
+.store-menu,
+.store-menu-inner {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.store-menu::backdrop,
+.brand-editor::backdrop,
+.brand-editor-dialog::backdrop {
+  background: rgb(0 0 0 / 78%);
+}
+
+.site-footer {
+  border-color: var(--line);
+  font-size: 11px;
+}
+
+:focus-visible {
+  outline: 1px solid #e4e4e1;
+  outline-offset: 4px;
+}
+
+@media (max-width: 760px) {
+  .site-header {
+    min-height: 84px;
+  }
+
+  .site-header .brand {
+    font-size: 32px;
+  }
+
+  .auth-card {
+    padding: 24px 18px;
+    margin-top: 20px;
+  }
+
+  .admin-heading {
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  .admin-heading .primary {
+    min-height: 44px;
+  }
+}

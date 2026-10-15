@@ -4385,3 +4385,30 @@ body.store-menu-open {
   height: 96px;
   object-fit: contain;
 }
+
+/* Compact catalog entrance when the store banner is disabled. */
+.catalog-section--without-banner {
+  margin-top: 0;
+}
+
+.catalog-section--without-banner > .section-heading {
+  margin-bottom: 28px;
+}
+
+.banner-visibility-setting {
+  width: 100%;
+}
+
+.banner-visibility-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.banner-visibility-toggle input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+}

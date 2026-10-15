@@ -1,0 +1,5 @@
+<nav class="store-menu-links" aria-label="Разделы админ-панели">
+  <%= link_to "Товары", admin_products_path, aria: { current: ("page" if controller_path == "admin/products") } %>
+  <%= link_to "Баннер", edit_admin_banner_path, aria: { current: ("page" if controller_path == "admin/banners") } %>
+  <%= link_to "Статистика", admin_statistics_path, aria: { current: ("page" if controller_path == "admin/statistics" && action_name == "index") } %>
+</nav>

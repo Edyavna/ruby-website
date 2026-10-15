@@ -78,6 +78,13 @@
       <% end %>
     </template>
   </section>
+  <section class="form-section banner-visibility-setting" aria-label="Видимость баннера">
+    <label class="banner-visibility-toggle">
+      <%= form.check_box :hidden %>
+      <span>Не показывать баннер</span>
+    </label>
+    <p class="field-help">Главная будет начинаться с каталога. Фотографии и текст сохранятся — баннер можно включить обратно.</p>
+  </section>
   <div class="form-submit">
     <%= form.submit "Сохранить баннер", class: "primary" %>
   </div>

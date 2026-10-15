@@ -1,0 +1,11 @@
+<% if products.any? %>
+  <div class="product-grid">
+    <%= render partial: "shared/favorite_card", collection: products, as: :product %>
+  </div>
+<% else %>
+  <div class="empty-state favorites-empty">
+    <h2>Здесь будут ваши находки</h2>
+    <p>Нажмите сердечко на товаре, чтобы сохранить его здесь.</p>
+    <%= link_to "Смотреть коллекцию", root_path, class: "secondary-button" %>
+  </div>
+<% end %>

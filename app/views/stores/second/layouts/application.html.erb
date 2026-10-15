@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ru" data-store-design="second-noir">
+  <head>
+    <meta charset="utf-8">
+    <title><%= store_name %></title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+    <meta name="theme-color" content="#000000">
+    <meta name="color-scheme" content="dark">
+    <%= csrf_meta_tags %>
+    <%= stylesheet_link_tag storefront_asset_path("application.css") %>
+    <% store_assets("css").each do |asset| %>
+      <%= stylesheet_link_tag asset %>
+    <% end %>
+    <script src="<%= storefront_asset_path('store-state.js') %>" defer></script>
+    <script src="<%= storefront_asset_path('application.js') %>" defer></script>
+    <% unless controller_path.start_with?("admin/") %>
+      <script src="<%= storefront_asset_path('home-navigation.js') %>" defer></script>
+      <% if controller_path == "products" || action_name == "archived_product" %>
+        <script src="<%= storefront_asset_path('product-share.js') %>" defer></script>
+        <script src="<%= storefront_asset_path('product-details.js') %>" defer></script>
+      <% end %>
+    <% end %>
+    <% if controller_path.start_with?("admin/") %>
+      <% if controller_path == "admin/banners" %>
+        <script src="<%= storefront_asset_path('banner-editor.js') %>" defer></script>
+      <% end %>
+      <script src="<%= storefront_asset_path('brand-editor.js') %>" defer></script>
+    <% end %>
+  </head>
+  <body class="<%= 'has-tab-bar' unless controller_path.start_with?('admin/') %>" data-store-id="<%= current_store.id %>" data-legacy-store="<%= current_store.legacy_browser_state? %>">
+    <a class="skip-link" href="#main-content">Перейти к содержимому</a>
+    <header class="site-header">
+      <%= link_to root_path, class: "brand noir-wordmark", aria: { label: "#{store_name} — главная" } do %>
+        second<span class="noir-wordmark-dot" aria-hidden="true">.</span>
+      <% end %>
+      <nav class="site-nav" aria-label="Основная навигация">
+        <% if admin_signed_in? %>
+          <% if controller_path.start_with?("admin/") %>
+            <%= link_to "К товарам", root_path, class: "nav-link" %>
+          <% else %>
+            <%= link_to "Управление", admin_products_path, class: "nav-link" %>
+          <% end %>
+          <%= button_to "Выйти", admin_logout_path, method: :delete, class: "nav-link logout-link" %>
+        <% elsif controller_path.start_with?("admin/") %>
+          <%= link_to "На витрину ↗", root_path, class: "nav-link" %>
+        <% end %>
+        <% if controller_path.start_with?("admin/") && admin_signed_in? %>
+          <%= link_to (controller_path.start_with?("admin/") ? admin_menu_path : store_menu_path), class: "icon-button store-menu-trigger", aria: { label: "Открыть меню" }, data: { open_store_menu: true } do %>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
+          <% end %>
+        <% end %>
+      </nav>
+    </header>
+    <%= render "shared/store_menu" if controller_path.start_with?("admin/") && admin_signed_in? %>
+    <main class="container" id="main-content">
+      <% if notice.present? %>
+        <%= render "shared/flash", message: notice, type: "notice" %>
+      <% end %>
+      <% if alert.present? %>
+        <%= render "shared/flash", message: alert, type: "alert" %>
+      <% end %>
+      <%= yield %>
+    </main>
+    <% unless controller_path == "products" || controller_name == "cart" || (controller_name == "store_pages" && %w[menu favorites archived_product].include?(action_name)) %>
+      <footer class="site-footer">
+        <span><%= store_name %></span>
+        <% unless admin_signed_in? || controller_path.start_with?("admin/") %>
+          <%= link_to "Для администратора", admin_login_path, class: "footer-link", data: { admin_entry: true } %>
+        <% end %>
+      </footer>
+    <% end %>
+    <% unless controller_path.start_with?("admin/") %>
+      <%= render "shared/tab_bar" %>
+      <script src="<%= storefront_asset_path('cart.js') %>" defer></script>
+      <% store_assets("js").each do |asset| %>
+        <script src="<%= asset %>" defer></script>
+      <% end %>
+    <% end %>
+  </body>
+</html>

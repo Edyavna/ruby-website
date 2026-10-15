@@ -1,0 +1,12 @@
+<nav class="store-menu-links" aria-label="Разделы магазина">
+  <%= link_to "Коллекция", root_path %>
+  <%= link_to "Избранное", favorites_path %>
+  <%= link_to "Архив", archive_path %>
+  <%= link_to "О нас", about_path %>
+</nav>
+<div class="store-menu-footer">
+  <p>Вещи, к которым хочется возвращаться.</p>
+  <% if store_telegram_url %>
+    <%= link_to "Написать нам в Telegram", store_telegram_url, class: "text-link", target: "_blank", rel: "noopener" %>
+  <% end %>
+</div>

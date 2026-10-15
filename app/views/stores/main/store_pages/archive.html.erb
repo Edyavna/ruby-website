@@ -1,0 +1,36 @@
+<section class="store-section" aria-labelledby="archive-title">
+  <div class="section-heading">
+    <h1 id="archive-title">Архив</h1>
+    <span class="result-count"><%= product_count_label(@products.size) %></span>
+  </div>
+  <p class="store-section-description">Вещи, которые уже нашли своего владельца или сняты с продажи.</p>
+  <% if @products.any? %>
+    <div class="product-grid archive-grid">
+      <% @products.each do |product| %>
+        <%= link_to archived_product_path(product), class: "product-card" do %>
+          <div class="product-image">
+            <% if product.gallery_attachments.any? %>
+              <%= image_tag product.gallery_attachments.first, alt: product.name, loading: "lazy", decoding: "async" %>
+            <% else %>
+              <div class="image-placeholder" aria-hidden="true">
+                <span class="placeholder-mark"><%= product.name.first %></span>
+                <span class="placeholder-caption">Фото скоро появится</span>
+              </div>
+            <% end %>
+            <span class="archive-label">Не в продаже</span>
+          </div>
+          <div class="product-card-copy">
+            <h2><%= product.name %></h2>
+            <p class="product-meta"><%= product_card_metadata(product) %></p>
+          </div>
+        <% end %>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="empty-state">
+      <h2>Архив пока пуст</h2>
+      <p>Здесь останутся вещи из прошлых поступлений. Актуальные можно найти в коллекции.</p>
+      <%= link_to "Смотреть коллекцию", root_path, class: "secondary-button" %>
+    </div>
+  <% end %>
+</section>

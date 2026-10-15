@@ -1,13 +1,17 @@
 <!DOCTYPE html>
-<html lang="ru" style="<%= store_theme_style %>">
+<html lang="ru" style="<%= store_theme_style unless store_admin_stylesheet %>">
   <head>
     <meta charset="utf-8">
     <title><%= store_name %></title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-    <meta name="theme-color" content="#f7f6f2">
-    <meta name="color-scheme" content="light">
+    <meta name="theme-color" content="<%= store_admin_stylesheet ? '#000000' : '#f7f6f2' %>">
+    <meta name="color-scheme" content="<%= store_admin_stylesheet ? 'dark' : 'light' %>">
     <%= csrf_meta_tags %>
     <%= stylesheet_link_tag storefront_asset_path("application.css") %>
+    <%= stylesheet_link_tag store_admin_stylesheet if store_admin_stylesheet %>
+    <% store_assets("css").each do |asset| %>
+      <%= stylesheet_link_tag asset %>
+    <% end %>
     <script src="<%= storefront_asset_path('store-state.js') %>" defer></script>
     <script src="<%= storefront_asset_path('application.js') %>" defer></script>
     <% unless controller_path.start_with?("admin/") %>
@@ -69,6 +73,9 @@
     <% unless controller_path.start_with?("admin/") %>
       <%= render "shared/tab_bar" %>
       <script src="<%= storefront_asset_path('cart.js') %>" defer></script>
+      <% store_assets("js").each do |asset| %>
+        <script src="<%= asset %>" defer></script>
+      <% end %>
     <% end %>
   </body>
 </html>

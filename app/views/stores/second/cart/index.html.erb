@@ -1,0 +1,30 @@
+<section class="store-section cart-page" data-cart-page data-contact-available="<%= store_telegram_url.present? %>" aria-labelledby="cart-title">
+  <div class="section-heading">
+    <h1 id="cart-title">Корзина</h1>
+    <span class="result-count" data-cart-summary></span>
+  </div>
+  <p class="favorites-message" data-cart-status role="status" aria-live="polite">Загружаем корзину…</p>
+  <noscript>
+    <p>Для корзины нужен JavaScript. Вы также можете написать продавцу со страницы товара.</p>
+  </noscript>
+  <div class="cart-layout" data-cart-layout hidden>
+    <div class="product-grid cart-items" data-cart-items></div>
+    <aside class="cart-checkout" aria-label="Оформление заказа">
+      <div class="cart-total">
+        <span>Итого</span>
+        <strong data-cart-total></strong>
+      </div>
+      <p class="helper-text">Доставку и наличие уточнит продавец.</p>
+      <button type="button" class="primary" data-cart-checkout disabled>Заказать в Telegram</button>
+      <p class="helper-text">Откроется чат с готовым сообщением. Проверьте его и нажмите «Отправить» в Telegram.</p>
+      <% unless store_telegram_url %>
+        <p class="contact-unavailable">Контакт магазина пока недоступен.</p>
+      <% end %>
+    </aside>
+  </div>
+  <div class="empty-state" data-cart-empty hidden>
+    <h2>Корзина пока пуста</h2>
+    <p>Выберите вещи в каталоге и добавьте их в корзину.</p>
+    <%= link_to "Перейти в каталог", store_menu_path, class: "secondary-button" %>
+  </div>
+</section>

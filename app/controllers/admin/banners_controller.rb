@@ -29,7 +29,7 @@ module Admin
         rows = slides.is_a?(Array) ? slides : slides.values
         attributes[:slides_attributes] = rows.each_with_index.to_h { |row, index| [index.to_s, row] }
       end
-      permitted = attributes.permit(:eyebrow, :title, :description, :button_text, :caption,
+      permitted = attributes.permit(:eyebrow, :title, :description, :button_text, :caption, :hidden,
         slides_attributes: [:id, :image, :alt, :position, :crop_x, :crop_y, :zoom, :_destroy])
       permitted[:slides_attributes]&.each_value do |attributes|
         attributes.delete(:image) if attributes[:image].blank?

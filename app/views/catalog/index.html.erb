@@ -1,40 +1,44 @@
-﻿<section class="hero" aria-labelledby="collection-title">
-  <div class="hero-copy">
-    <p class="eyebrow"><%= @banner.eyebrow %></p>
-    <h1 id="collection-title">
-      <% @banner.title.lines.each do |line| %>
-        <span><%= line.strip %></span>
+<% unless @banner.hidden? %>
+  <section class="hero" aria-labelledby="collection-title">
+    <div class="hero-copy">
+      <p class="eyebrow"><%= @banner.eyebrow %></p>
+      <h1 id="collection-title">
+        <% @banner.title.lines.each do |line| %>
+          <span><%= line.strip %></span>
+        <% end %>
+      </h1>
+      <p class="hero-description">
+        <%= safe_join(@banner.description.lines.map(&:strip), tag.br) %>
+      </p>
+      <a href="#catalog-title" class="text-link hero-collection-button" data-scroll-to-catalog>
+        <%= @banner.button_text %>
+        <span aria-hidden="true">→</span>
+      </a>
+    </div>
+    <div class="hero-visual" data-hero-carousel>
+      <% if @banner.slides.any? %>
+        <% @banner.slides.each_with_index do |slide, index| %>
+          <%= image_tag slide.image, alt: slide.alt.presence || "Фотография коллекции", class: "hero-slide banner-custom-slide #{'is-active' if index.zero?}", style: banner_crop_style(slide), fetchpriority: ("high" if index.zero?), aria: { hidden: !index.zero? }, data: { hero_slide: true } %>
+        <% end %>
+      <% else %>
+      <%= image_tag "/images/manincoat.jpg", alt: "Мужчина в бежевом тренче и шляпе", width: 792, height: 1024, fetchpriority: "high", class: "hero-slide is-active", data: { hero_slide: true } %>
+      <%= image_tag "/images/womanincoat.jpg", alt: "Женщина в классическом бежевом тренче", width: 1127, height: 1920, class: "hero-slide", aria: { hidden: true }, data: { hero_slide: true } %>
+      <%= image_tag "/images/mannwoman.jpg", alt: "Мужчина и женщина в классической верхней одежде", width: 485, height: 640, class: "hero-slide", aria: { hidden: true }, data: { hero_slide: true } %>
       <% end %>
-    </h1>
-    <p class="hero-description">
-      <%= safe_join(@banner.description.lines.map(&:strip), tag.br) %>
-    </p>
-    <a href="#catalog-title" class="text-link hero-collection-button" data-scroll-to-catalog>
-      <%= @banner.button_text %>
-      <span aria-hidden="true">→</span>
-    </a>
-  </div>
-  <div class="hero-visual" data-hero-carousel>
-    <% if @banner.slides.any? %>
-      <% @banner.slides.each_with_index do |slide, index| %>
-        <%= image_tag slide.image, alt: slide.alt.presence || "Фотография коллекции", class: "hero-slide banner-custom-slide #{'is-active' if index.zero?}", style: banner_crop_style(slide), fetchpriority: ("high" if index.zero?), aria: { hidden: !index.zero? }, data: { hero_slide: true } %>
-      <% end %>
-    <% else %>
-    <%= image_tag "/images/manincoat.jpg", alt: "Мужчина в бежевом тренче и шляпе", width: 792, height: 1024, fetchpriority: "high", class: "hero-slide is-active", data: { hero_slide: true } %>
-    <%= image_tag "/images/womanincoat.jpg", alt: "Женщина в классическом бежевом тренче", width: 1127, height: 1920, class: "hero-slide", aria: { hidden: true }, data: { hero_slide: true } %>
-    <%= image_tag "/images/mannwoman.jpg", alt: "Мужчина и женщина в классической верхней одежде", width: 485, height: 640, class: "hero-slide", aria: { hidden: true }, data: { hero_slide: true } %>
-    <% end %>
-    <span class="hero-image-label" data-hero-caption data-caption="<%= @banner.caption %>"><%= ["01", @banner.caption.presence].compact.join(" / ") %></span>
-    <button class="hero-playback" type="button" data-hero-playback aria-label="Приостановить смену фото" aria-pressed="false" hidden>
-      <span aria-hidden="true">Ⅱ</span>
-    </button>
-  </div>
-</section>
-<section class="catalog-section" aria-labelledby="catalog-title">
+      <span class="hero-image-label" data-hero-caption data-caption="<%= @banner.caption %>"><%= ["01", @banner.caption.presence].compact.join(" / ") %></span>
+      <button class="hero-playback" type="button" data-hero-playback aria-label="Приостановить смену фото" aria-pressed="false" hidden>
+        <span aria-hidden="true">Ⅱ</span>
+      </button>
+    </div>
+  </section>
+<% end %>
+<section class="catalog-section<%= " catalog-section--without-banner" if @banner.hidden? %>" aria-labelledby="catalog-title">
   <div class="section-heading">
     <div>
       <p class="eyebrow">Ваш гардероб, без лишнего</p>
-      <h2 id="catalog-title">Коллекция</h2>
+      <%= tag.public_send(@banner.hidden? ? :h1 : :h2, id: "catalog-title") do %>
+        Коллекция
+      <% end %>
     </div>
     <span class="result-count" data-result-count role="status" aria-live="polite" aria-atomic="true"><%= product_count_label(@products.size) %></span>
   </div>

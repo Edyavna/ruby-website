@@ -1,0 +1,14 @@
+<section class="store-section" aria-labelledby="favorites-title" data-favorites-page>
+  <div class="section-heading">
+    <h1 id="favorites-title" tabindex="-1">Избранное</h1>
+    <span class="result-count" data-favorites-count></span>
+  </div>
+  <p class="store-section-description">Ваши находки, сохранённые на этом устройстве.</p>
+  <p class="favorites-message" role="status" data-favorites-message></p>
+  <div data-favorites-content>
+    <%= render "store_pages/favorite_products", products: @products %>
+  </div>
+  <noscript>
+    <p>Включите JavaScript, чтобы сохранять товары и видеть своё избранное.</p>
+  </noscript>
+</section>

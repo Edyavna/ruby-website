@@ -11,6 +11,14 @@ namespace :stores do
     end
     store = StoreProvisioner.call(name: ENV.fetch("STORE_NAME"), slug: ENV.fetch("STORE_SLUG"),
       hostname: ENV.fetch("STORE_HOST"), owner: owner, telegram_username: ENV["STORE_TELEGRAM_USERNAME"])
+    StoreFrontend.create!(store.slug)
     puts "Created store #{store.slug} (ID #{store.id})"
+  end
+
+  desc "Create independent frontend files for an existing store without overwriting custom files"
+  task frontend: :environment do
+    store = Store.find_by!(slug: ENV.fetch("STORE_SLUG"))
+    StoreFrontend.create!(store.slug)
+    puts "Created frontend files for #{store.slug}"
   end
 end

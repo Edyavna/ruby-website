@@ -6,7 +6,7 @@ class StoreIsolationTest < ActionDispatch::IntegrationTest
     @first.update!(name: "Первый магазин", telegram_username: "seller_one")
     @owner = create_admin(email: "owner-one@example.com", password: "owner-one-password")
     @second_owner = AdminUser.new(email: "owner-two@example.com", password: "owner-two-password")
-    @second = StoreProvisioner.call(name: "Второй магазин", slug: "second", hostname: "second.example.test",
+    @second = StoreProvisioner.call(name: "Второй магазин", slug: "isolation-second", hostname: "second.example.test",
       owner: @second_owner, telegram_username: "seller_two")
     @first_product = create_search_product(name: "Товар первого магазина")
     @second_category = @second.categories.create!(name: @first_product.category.name)
@@ -96,6 +96,14 @@ class StoreIsolationTest < ActionDispatch::IntegrationTest
     assert_response :redirect
     assert_equal "Обновлённый первый баннер", first_banner.reload.title
     assert_not_equal first_banner.title, @second.banner.reload.title
+    patch admin_banner_path, params: { banner: { hidden: "1" } }, headers: { "X-CSRF-Token" => token }
+    assert_response :redirect
+    assert first_banner.reload.hidden?
+    assert_not @second.banner.reload.hidden?
+    host! "second.example.test"
+    get root_path
+    assert_select '.hero', count: 1
+    host! "www.example.com"
     patch admin_brand_path(first_brand), params: { brand: { description: "Только первый" } }, headers: { "X-CSRF-Token" => token }
     assert_response :redirect
     assert_nil @second_brand.reload.description
@@ -117,21 +125,78 @@ class StoreIsolationTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, @second_brand.name
   end
 
-  test "owner settings are per store and ordinary admins cannot change them" do
+  test "storefront customization is developer controlled and isolated" do
+    @first.update!(theme_settings: { accent: "#123456" }, about_text: "О первом магазине")
     sign_in(@owner.email, "owner-one-password")
-    get edit_admin_store_settings_path
-    patch admin_store_settings_path, params: { store: { name: "Новый первый", about_text: "О первом магазине",
-      theme_settings: { accent: "#123456" }, telegram_username: "seller_new", id: @second.id } }, headers: { "X-CSRF-Token" => csrf_token }
-    assert_response :redirect
-    assert_equal "Новый первый", @first.reload.name
-    assert_equal "Второй магазин", @second.reload.name
+    get "/admin/store_settings/edit"
+    assert_response :not_found
+    patch "/admin/store_settings", params: { store: { name: "Изменено" } }
+    assert_response :not_found
+    assert_equal "Первый магазин", @first.reload.name
     get root_path
     assert_select 'html[style*="--accent: #123456"]'
+    assert_select 'link[href*="/stores/main/application.css"]', count: 1
+    assert_select 'script[src*="/stores/main/application.js"]', count: 1
     get about_path
     assert_includes response.body, "О первом магазине"
-    @first.store_memberships.find_by!(admin_user: @owner).admin!
-    get edit_admin_store_settings_path
-    assert_response :forbidden
+    get admin_products_path
+    assert_select 'link[href*="/stores/main/"]', count: 0
+    assert_select 'script[src*="/stores/main/"]', count: 0
+    host! "second.example.test"
+    get root_path
+    assert_select 'link[href*="/stores/main/"]', count: 0
+    assert_select 'script[src*="/stores/main/"]', count: 0
+  end
+
+  test "store templates override shared pages only for that storefront" do
+    directory = Rails.root.join("app/views/stores/isolation-second/store_pages")
+    FileUtils.mkdir_p(directory)
+    template = directory.join("about.html.erb")
+    File.write(template, '<h1 id="custom-store-page">Custom storefront</h1>')
+    begin
+      host! "second.example.test"
+      get about_path
+      assert_response :success
+      assert_select "#custom-store-page", text: "Custom storefront"
+      host! "www.example.com"
+      get about_path
+      assert_select "#custom-store-page", count: 0
+      assert_select "#about-title", count: 1
+    ensure
+      File.delete(template) if File.exist?(template)
+      remove_empty_frontend_directories
+      ActionView::LookupContext::DetailsKey.clear
+    end
+  end
+
+  test "complete storefront uses its own templates and scripts without loading shared copies" do
+    paths = [Rails.root.join("public/stores", @second.slug), Rails.root.join("app/views/stores", @second.slug)]
+    original_files = paths.flat_map { |path| Dir.glob(path.join("**/*"), File::FNM_DOTMATCH).select { |entry| File.file?(entry) } }
+    begin
+      StoreFrontend.create!(@second.slug)
+      assert_raises(ArgumentError) { StoreFrontend.create!(@second.slug) }
+      host! "second.example.test"
+      get cart_path
+      assert_response :success
+      assert_select 'link[href*="/stores/isolation-second/application.css"]', count: 1
+      assert_select 'script[src*="/stores/isolation-second/cart.js"]', count: 1
+      assert_select 'script[src^="/cart.js"]', count: 0
+      assert_select 'script[src^="/application.js"]', count: 0
+      assert_select 'script[src*="/stores/isolation-second/application.js"]', count: 1
+      assert_select 'script[src*="/stores/main/"]', count: 0
+      File.write(paths.last.join("store_pages/about.html.erb"), '<h1 id="independent-about">Independent page</h1>')
+      get about_path
+      assert_select "#independent-about", count: 1
+      host! "www.example.com"
+      get about_path
+      assert_select "#independent-about", count: 0
+    ensure
+      paths.flat_map { |path| Dir.glob(path.join("**/*"), File::FNM_DOTMATCH) }.each do |path|
+        File.delete(path) if File.file?(path) && !original_files.include?(path)
+      end
+      remove_empty_frontend_directories
+      ActionView::LookupContext::DetailsKey.clear
+    end
   end
 
   test "database rejects cross-store references even when model validations are bypassed" do
@@ -182,7 +247,47 @@ class StoreIsolationTest < ActionDispatch::IntegrationTest
     assert BannerSlide.exists?(slide.id)
   end
 
+  test "admin theme is scoped to that store and never loaded on its storefront" do
+    directory = Rails.root.join("public/stores", @second.slug)
+    FileUtils.mkdir_p(directory)
+    stylesheet = directory.join("admin.css")
+    File.write(stylesheet, ":root { color-scheme: dark; }")
+    begin
+      host! "second.example.test"
+      get admin_login_path
+      assert_response :success
+      assert_select 'link[href*="/stores/isolation-second/admin.css"]', count: 1
+      assert_select 'meta[name="color-scheme"][content="dark"]', count: 1
+      sign_in(@second_owner.email, "owner-two-password")
+      get admin_products_path
+      assert_response :success
+      assert_select 'link[href*="/stores/isolation-second/admin.css"]', count: 1
+      get root_path
+      assert_select 'link[href*="admin.css"]', count: 0
+      host! "www.example.com"
+      get admin_login_path
+      assert_select 'link[href*="admin.css"]', count: 0
+      assert_select 'meta[name="color-scheme"][content="light"]', count: 1
+    ensure
+      File.delete(stylesheet) if stylesheet.file?
+      remove_empty_frontend_directories
+    end
+  end
+
   private
+
+  def remove_empty_frontend_directories
+    %w[public/stores app/views/stores].each do |base|
+      root = Rails.root.join(base, @second.slug)
+      next unless root.directory?
+
+      directories = Dir.glob(root.join("**/*")).select { |path| File.directory?(path) }
+      directories.sort_by(&:length).reverse_each do |path|
+        Dir.rmdir(path) if Dir.empty?(path)
+      end
+      Dir.rmdir(root) if Dir.empty?(root)
+    end
+  end
 
   def csrf_token
     Nokogiri::HTML(response.body).at_css('meta[name="csrf-token"]')["content"]

@@ -11,12 +11,35 @@ module StorefrontHelper
   end
 
   def storefront_asset_path(filename)
+    if !controller_path.start_with?("admin/") && StoreFrontend.installed?(current_store.slug) && StoreFrontend::ASSETS.include?(filename)
+      filename = "stores/#{current_store.slug}/#{filename}"
+    end
     digest = Digest::SHA256.file(Rails.root.join("public", filename)).hexdigest.first(12)
     "/#{filename}?v=#{digest}"
   end
 
   def store_name
     current_store.name
+  end
+
+  def store_assets(extension)
+    return [] if controller_path.start_with?("admin/")
+    return [] unless %w[css js].include?(extension)
+
+    directory = Rails.root.join("public/stores", current_store.slug)
+    Dir.glob(directory.join("*.#{extension}")).sort.reject do |path|
+      File.basename(path) == "admin.css" ||
+        (StoreFrontend.installed?(current_store.slug) && StoreFrontend::ASSETS.include?(File.basename(path)))
+    end.map do |path|
+      storefront_asset_path("stores/#{current_store.slug}/#{File.basename(path)}")
+    end
+  end
+
+  def store_admin_stylesheet
+    return unless controller_path.start_with?("admin/")
+
+    filename = "stores/#{current_store.slug}/admin.css"
+    storefront_asset_path(filename) if Rails.root.join("public", filename).file?
   end
 
   def store_wordmark
