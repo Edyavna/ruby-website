@@ -29,6 +29,7 @@
   validates :brand_name, length: { maximum: 80 }, allow_blank: true
   validates :brand_name, presence: { message: "нужно указать при загрузке логотипа" }, if: -> { brand_logo.attached? && (brand_id.present? || attachment_changes["brand_logo"].present?) }
   validates :price, numericality: { greater_than_or_equal_to: 0, less_than: 1_000_000 }
+  validates :quantity, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: 99_999 }
   validate :validate_attached_images
   validate :validate_brand_logo
 

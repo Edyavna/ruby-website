@@ -97,7 +97,7 @@ class StatisticsTest < ActionDispatch::IntegrationTest
     ProductLike.create!(product: @product, visitor_key: "another-browser", created_at: Time.current)
     get product_path(@product)
     assert_response :success
-    assert_select '.purchase-actions button[data-favorite-id=?] [data-like-count]', @product.id.to_s, text: "1"
+    assert_select '.product-secondary-actions button[data-favorite-id=?] [data-like-count]', @product.id.to_s, text: "1"
     token = Nokogiri::HTML(response.body).at_css('meta[name="csrf-token"]')["content"]
     headers = { "X-CSRF-Token" => token }
     post sync_favorites_path, params: { ids: [@product.id], count_ids: [@product.id] }, headers: headers

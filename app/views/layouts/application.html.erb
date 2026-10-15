@@ -9,11 +9,21 @@
     <%= csrf_meta_tags %>
     <%= stylesheet_link_tag storefront_asset_path("application.css") %>
     <script src="<%= storefront_asset_path('application.js') %>" defer></script>
+    <% unless controller_path.start_with?("admin/") %>
+      <script src="<%= storefront_asset_path('home-navigation.js') %>" defer></script>
+      <% if controller_path == "products" || action_name == "archived_product" %>
+        <script src="<%= storefront_asset_path('product-share.js') %>" defer></script>
+        <script src="<%= storefront_asset_path('product-details.js') %>" defer></script>
+      <% end %>
+    <% end %>
     <% if controller_path.start_with?("admin/") %>
+      <% if controller_path == "admin/banners" %>
+        <script src="<%= storefront_asset_path('banner-editor.js') %>" defer></script>
+      <% end %>
       <script src="<%= storefront_asset_path('brand-editor.js') %>" defer></script>
     <% end %>
   </head>
-  <body>
+  <body class="<%= 'has-tab-bar' unless controller_path.start_with?('admin/') %>">
     <a class="skip-link" href="#main-content">Перейти к содержимому</a>
     <header class="site-header">
       <%= link_to store_wordmark, root_path, class: "brand" %>
@@ -28,7 +38,7 @@
         <% elsif controller_path.start_with?("admin/") %>
           <%= link_to "На витрину ↗", root_path, class: "nav-link" %>
         <% end %>
-        <% if !controller_path.start_with?("admin/") || admin_signed_in? %>
+        <% if controller_path.start_with?("admin/") && admin_signed_in? %>
           <%= link_to (controller_path.start_with?("admin/") ? admin_menu_path : store_menu_path), class: "icon-button store-menu-trigger", aria: { label: "Открыть меню" }, data: { open_store_menu: true } do %>
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
@@ -37,7 +47,7 @@
         <% end %>
       </nav>
     </header>
-    <%= render "shared/store_menu" if !controller_path.start_with?("admin/") || admin_signed_in? %>
+    <%= render "shared/store_menu" if controller_path.start_with?("admin/") && admin_signed_in? %>
     <main class="container" id="main-content">
       <% if notice.present? %>
         <%= render "shared/flash", message: notice, type: "notice" %>
@@ -47,11 +57,17 @@
       <% end %>
       <%= yield %>
     </main>
-    <footer class="site-footer">
-      <span><%= store_name %></span>
-      <% unless admin_signed_in? || controller_path.start_with?("admin/") %>
-        <%= link_to "Для администратора", admin_login_path, class: "footer-link", data: { admin_entry: true } %>
-      <% end %>
-    </footer>
+    <% unless controller_path == "products" || controller_name == "cart" || (controller_name == "store_pages" && %w[menu favorites archived_product].include?(action_name)) %>
+      <footer class="site-footer">
+        <span><%= store_name %></span>
+        <% unless admin_signed_in? || controller_path.start_with?("admin/") %>
+          <%= link_to "Для администратора", admin_login_path, class: "footer-link", data: { admin_entry: true } %>
+        <% end %>
+      </footer>
+    <% end %>
+    <% unless controller_path.start_with?("admin/") %>
+      <%= render "shared/tab_bar" %>
+      <script src="<%= storefront_asset_path('cart.js') %>" defer></script>
+    <% end %>
   </body>
 </html>

@@ -3,9 +3,12 @@
 <% liked_here = show_count && cookies.signed[:favorites_visitor].present? && product.product_likes.exists?(visitor_key: cookies.signed[:favorites_visitor]) %>
 <button class="favorite-button <%= 'detail-favorite-button' if show_count %>" type="button" data-favorite-id="<%= product.id %>" data-product-name="<%= product.name %>" data-server-like-count="<%= likes_count %>" data-server-liked="<%= !!liked_here %>" data-count-editable="<%= !admin_signed_in? %>" aria-label="Добавить в избранное: <%= product.name %>" aria-pressed="false" hidden>
   <% if show_count %>
-    <span data-like-count aria-live="polite"><%= likes_count %></span>
+    <span class="visually-hidden" data-like-count aria-hidden="true"><%= likes_count %></span>
   <% end %>
   <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
     <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
   </svg>
+  <% if show_count %>
+    <span>В избранное</span>
+  <% end %>
 </button>

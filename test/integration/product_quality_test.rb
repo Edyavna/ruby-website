@@ -20,7 +20,7 @@ class ProductQualityTest < ActionDispatch::IntegrationTest
     assert_response :redirect
     assert_equal quality, @product.reload.quality_category
     get product_path(@product)
-    assert_select '.detail-condition', text: quality.name
+    assert_select '.detail-condition', text: "Состояние: #{quality.name}"
   end
 
   test "custom conditions are reusable without duplicates" do

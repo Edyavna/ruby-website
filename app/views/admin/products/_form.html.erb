@@ -97,11 +97,16 @@
     </div>
   </section>
   <section class="form-section" aria-labelledby="product-price-heading">
-    <h2 id="product-price-heading">Цена и размеры</h2>
+    <h2 id="product-price-heading">Цена, количество и размеры</h2>
     <div class="form-fields">
       <div class="form-field">
         <%= form.label :price, "Цена, ₽" %>
         <%= form.number_field :price, min: 0, max: 999999, step: 1, inputmode: "numeric", placeholder: "2900", required: true %>
+      </div>
+      <div class="form-field">
+        <%= form.label :quantity, "Количество в наличии, шт." %>
+        <%= form.number_field :quantity, min: 0, max: 99999, step: 1, inputmode: "numeric", required: true, aria: { describedby: "quantity-help" } %>
+        <p class="field-help" id="quantity-help">Общий остаток товара для всех размеров. Укажите 0, если товар закончился.</p>
       </div>
       <fieldset class="sizes-fieldset">
         <legend>Размеры в наличии</legend>

@@ -1,0 +1,35 @@
+<% current_tab = if controller_path == "products" || action_name == "archived_product"
+  nil
+elsif controller_name == "cart"
+  "cart"
+elsif controller_name == "catalog"
+  params[:category_id].present? ? "catalog" : "home"
+elsif action_name == "favorites"
+  "favorites"
+elsif action_name == "about"
+  "about"
+else
+  "catalog"
+end %>
+<% tabs = [
+  ["home", "Главная", root_path, "M3 10 12 3l9 7M5 9v12h5v-7h4v7h5V9"],
+  ["catalog", "Каталог", store_menu_path, "M4 6h16M4 12h16M4 18h16"],
+  ["cart", "Корзина", cart_path, "M3 3h2l3 12h11l2-8H6M10 20h.01M18 20h.01"],
+  ["favorites", "Избранное", favorites_path, "M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"],
+  ["about", "О нас", about_path, "M12 11v6M12 7h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0"]
+] %>
+<nav class="tab-bar" aria-label="Навигация магазина">
+  <% tabs.each do |key, label, path, icon| %>
+    <%= link_to path, class: "tab-bar-item #{'is-active' if current_tab == key}", aria: { current: ("page" if current_tab == key) }, data: { home_tab: (true if key == "home") } do %>
+      <span class="tab-bar-icon">
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="<%= icon %>" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <% if key == "cart" %>
+          <span class="tab-bar-badge" data-cart-count hidden></span>
+        <% end %>
+      </span>
+      <span><%= label %></span>
+    <% end %>
+  <% end %>
+</nav>

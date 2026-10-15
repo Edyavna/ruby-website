@@ -80,7 +80,7 @@
     end
 
     def product_params
-      permitted = params.require(:product).permit(:name, :brand_id, :brand_name, :brand_logo, :description, :color, :price, :status, :category_id, :quality_category_id, :image, images: [], sizes: [])
+      permitted = params.require(:product).permit(:name, :brand_id, :brand_name, :brand_logo, :description, :color, :price, :quantity, :status, :category_id, :quality_category_id, :image, images: [], sizes: [])
       new_brand_name = permitted[:brand_name].to_s.strip
       if new_brand_name.present?
         permitted.delete(:brand_id)

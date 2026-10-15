@@ -1,0 +1,40 @@
+<article class="banner-slide-editor" data-banner-slide>
+  <%= form.hidden_field :id if form.object.persisted? %>
+  <%= form.hidden_field :position, data: { banner_position: true } %>
+  <%= form.hidden_field :_destroy, value: form.object.marked_for_destruction? ? "1" : "0", data: { banner_destroy: true } %>
+  <div class="banner-slide-heading">
+    <h3 data-banner-slide-title>Изображение</h3>
+    <div class="banner-slide-actions">
+      <button type="button" class="icon-button" data-banner-move="up" aria-label="Переместить выше" hidden>↑</button>
+      <button type="button" class="icon-button" data-banner-move="down" aria-label="Переместить ниже" hidden>↓</button>
+      <button type="button" class="text-link" data-remove-banner-slide hidden>Удалить</button>
+    </div>
+  </div>
+  <div class="form-field">
+    <%= form.label :image, "Фотография" %>
+    <%= form.file_field :image, accept: "image/jpeg,image/png,image/webp", data: { banner_file: true } %>
+  </div>
+  <div class="banner-crop-frame banner-crop-preview" style="<%= banner_crop_style(form.object) %>" data-banner-crop>
+    <% if form.object.image.attached? && form.object.image.blob.persisted? %>
+      <%= image_tag form.object.image, alt: "Предпросмотр кадра", draggable: false, data: { banner_crop_image: true } %>
+    <% else %>
+      <img alt="Предпросмотр кадра" draggable="false" data-banner-crop-image hidden>
+    <% end %>
+    <span class="banner-crop-guide" aria-hidden="true"></span>
+  </div>
+  <p class="helper-text" data-banner-file-status role="status"></p>
+  <div class="banner-crop-controls">
+    <div class="form-field">
+      <%= form.label :zoom, "Масштаб" %>
+      <%= form.range_field :zoom, min: 1, max: 3, step: 0.01, data: { banner_crop_field: "zoom" } %>
+    </div>
+    <%= form.hidden_field :crop_x, data: { banner_crop_field: "x" } %>
+    <%= form.hidden_field :crop_y, data: { banner_crop_field: "y" } %>
+  </div>
+  <button type="button" class="text-link" data-reset-banner-crop hidden>Сбросить кадр</button>
+  <div class="form-field">
+    <%= form.label :alt, "Описание фотографии" %>
+    <%= form.text_field :alt, maxlength: 180, placeholder: "Например, сноубордист на склоне" %>
+    <p class="field-help">Для людей, использующих экранный диктор.</p>
+  </div>
+</article>

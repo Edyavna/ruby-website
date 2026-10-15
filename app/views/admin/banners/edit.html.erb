@@ -1,0 +1,84 @@
+<div class="admin-heading">
+  <div>
+    <h1>Баннер</h1>
+    <p class="muted">Текст и фотографии на главной странице магазина.</p>
+  </div>
+</div>
+
+<%= form_with model: @banner, url: admin_banner_path, method: :patch, multipart: true, local: true, class: "admin-form banner-editor", data: { banner_editor: true } do |form| %>
+  <% if @banner.errors.any? %>
+    <div class="form-errors" role="alert">
+      <h2>Проверьте данные</h2>
+      <ul>
+        <% (@banner.errors.full_messages + @banner.slides.flat_map { |slide| slide.errors.full_messages }).uniq.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+  <section class="form-section banner-text-editor" aria-labelledby="banner-text-title">
+    <div>
+      <h2 id="banner-text-title">Текст баннера</h2>
+      <div class="form-fields">
+        <div class="form-field">
+          <%= form.label :eyebrow, "Надпись над заголовком" %>
+          <%= form.text_field :eyebrow, maxlength: 80, data: { banner_text: "eyebrow" } %>
+        </div>
+        <div class="form-field">
+          <%= form.label :title, "Заголовок" %>
+          <%= form.text_area :title, rows: 3, maxlength: 150, required: true, data: { banner_text: "title" } %>
+          <p class="field-help">Перенос строки задаёт новую строку заголовка на большом экране.</p>
+        </div>
+        <div class="form-field">
+          <%= form.label :description, "Описание" %>
+          <%= form.text_area :description, rows: 3, maxlength: 500, data: { banner_text: "description" } %>
+        </div>
+        <div class="form-field">
+          <%= form.label :button_text, "Надпись на кнопке" %>
+          <%= form.text_field :button_text, maxlength: 80, required: true, data: { banner_text: "button" } %>
+        </div>
+        <div class="form-field">
+          <%= form.label :caption, "Подпись на фотографии" %>
+          <%= form.text_field :caption, maxlength: 80, data: { banner_text: "caption" } %>
+        </div>
+      </div>
+    </div>
+    <aside class="banner-text-preview" aria-label="Предпросмотр текста">
+      <p class="eyebrow" data-banner-preview="eyebrow"><%= @banner.eyebrow %></p>
+      <h2 data-banner-preview="title"><%= @banner.title %></h2>
+      <p data-banner-preview="description"><%= @banner.description %></p>
+      <span class="text-link" data-banner-preview="button"><%= @banner.button_text %></span>
+      <p class="muted" data-banner-preview="caption"><%= @banner.caption %></p>
+    </aside>
+  </section>
+
+  <section class="form-section" aria-labelledby="banner-images-title">
+    <div class="banner-section-heading">
+      <div>
+        <h2 id="banner-images-title">Изображения</h2>
+        <p class="field-help">До <%= Banner::MAX_SLIDES %> фотографий, JPG, PNG или WEBP до 10 МБ каждая. Порядок карточек задаёт порядок показа.</p>
+      </div>
+      <button type="button" class="secondary-button" data-add-banner-slide hidden>Добавить изображение</button>
+    </div>
+    <p class="field-help">Перемещайте фото внутри рамки и меняйте масштаб. Исходник сохраняется целиком. Видимый фрагмент баннера адаптируется к размеру окна.</p>
+    <p class="field-help">Если удалить все фотографии, витрина снова покажет встроенные изображения баннера.</p>
+    <noscript>
+      <p>Включите JavaScript для перемещения фотографии, добавления карточек и предпросмотра. Текст и параметры кадра можно сохранить и без JavaScript.</p>
+    </noscript>
+    <p class="helper-text" data-banner-message role="status" aria-live="polite"></p>
+    <div class="banner-slides-editor" data-banner-slides data-max-slides="<%= Banner::MAX_SLIDES %>">
+      <% @banner.slides.build if @banner.slides.empty? %>
+      <%= form.fields_for :slides do |slide_form| %>
+        <%= render "slide", form: slide_form %>
+      <% end %>
+    </div>
+    <template data-banner-slide-template>
+      <%= form.fields_for :slides, BannerSlide.new, child_index: "NEW_SLIDE" do |slide_form| %>
+        <%= render "slide", form: slide_form %>
+      <% end %>
+    </template>
+  </section>
+  <div class="form-submit">
+    <%= form.submit "Сохранить баннер", class: "primary" %>
+  </div>
+<% end %>

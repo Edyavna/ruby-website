@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_04_000005) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_15_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -48,6 +48,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_04_000005) do
     t.string "password_digest", null: false
     t.datetime "updated_at", null: false
     t.index "lower((email)::text)", name: "index_admin_users_on_lower_email", unique: true
+  end
+
+  create_table "banner_slides", force: :cascade do |t|
+    t.string "alt", default: "", null: false
+    t.bigint "banner_id", null: false
+    t.datetime "created_at", null: false
+    t.float "crop_x", default: 50.0, null: false
+    t.float "crop_y", default: 50.0, null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "updated_at", null: false
+    t.float "zoom", default: 1.0, null: false
+    t.index ["banner_id"], name: "index_banner_slides_on_banner_id"
+  end
+
+  create_table "banners", force: :cascade do |t|
+    t.string "button_text", default: "Смотреть коллекцию", null: false
+    t.string "caption", default: "Новая классика", null: false
+    t.datetime "created_at", null: false
+    t.text "description", default: "Спокойные силуэты. Продуманные детали.\nНовая классика на каждый день.", null: false
+    t.string "eyebrow", default: "Новая коллекция", null: false
+    t.text "title", default: "Вещи,\nкоторые\nне меняются", null: false
+    t.datetime "updated_at", null: false
   end
 
   create_table "brands", force: :cascade do |t|
@@ -93,6 +115,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_04_000005) do
     t.string "name", null: false
     t.decimal "price", precision: 10, scale: 2, null: false
     t.bigint "quality_category_id"
+    t.integer "quantity", default: 1, null: false
     t.string "sizes", default: [], null: false, array: true
     t.integer "status", default: 0, null: false
     t.datetime "updated_at", null: false
@@ -101,6 +124,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_04_000005) do
     t.index ["price"], name: "index_products_on_price"
     t.index ["quality_category_id"], name: "index_products_on_quality_category_id"
     t.index ["status"], name: "index_products_on_status"
+    t.check_constraint "quantity >= 0 AND quantity <= 99999", name: "products_quantity_range"
   end
 
   create_table "quality_categories", force: :cascade do |t|
@@ -113,6 +137,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_04_000005) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "banner_slides", "banners"
   add_foreign_key "product_likes", "products"
   add_foreign_key "product_views", "products"
   add_foreign_key "products", "brands"

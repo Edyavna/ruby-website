@@ -1,6 +1,10 @@
 require "digest"
 
 module StorefrontHelper
+  def banner_crop_style(slide)
+    "--crop-x: #{slide.crop_x.to_f}%; --crop-y: #{slide.crop_y.to_f}%; --crop-zoom: #{slide.zoom.to_f};"
+  end
+
   def product_card_metadata(product)
     sizes = product.sizes.present? ? product.sizes.join(" / ") : "Размер не указан"
     [sizes, product.brand_name.presence].compact.join(" · ")

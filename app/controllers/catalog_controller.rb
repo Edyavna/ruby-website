@@ -1,5 +1,6 @@
 ﻿class CatalogController < ApplicationController
   def index
+    @banner = Banner.includes(slides: { image_attachment: :blob }).find_by(id: 1) || Banner.new
     @categories = Category.order(:name)
     @available_sizes = Product::SIZE_OPTIONS
     @selected_sizes = filter_values(params[:sizes].presence || params[:size]) & @available_sizes

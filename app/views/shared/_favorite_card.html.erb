@@ -22,7 +22,9 @@
     <div class="product-card-copy">
       <h3><%= product.name %></h3>
       <p class="product-meta"><%= product_card_metadata(product) %></p>
-      <p class="product-card-price"><%= number_to_currency(product.price, unit: "₽", format: "%n %u", precision: 0) %></p>
+      <% unless product.archived? %>
+        <p class="product-card-price"><%= number_to_currency(product.price, unit: "₽", format: "%n %u", precision: 0) %></p>
+      <% end %>
     </div>
   <% end %>
 </article>

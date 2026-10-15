@@ -208,13 +208,13 @@
             slide.setAttribute("aria-hidden", String(index !== current));
           });
           details.forEach((detail, index) => detail.classList.toggle("is-active", index === current));
-          caption.textContent = `${String(current + 1).padStart(2, "0")} / Новая классика`;
+          caption.textContent = [String(current + 1).padStart(2, "0"), caption.dataset.caption].filter(Boolean).join(" / ");
         }
         schedule();
       }, 5000);
     };
 
-    playback.hidden = false;
+    playback.hidden = slides.length < 2;
     playback.addEventListener("click", () => {
       paused = !paused;
       updatePlayback();

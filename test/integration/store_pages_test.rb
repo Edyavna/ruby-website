@@ -37,12 +37,13 @@ class StorePagesTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "menu has working sections and favorites explains saving" do
+  test "catalog menu lists categories and tab bar opens existing sections" do
     get store_menu_path
     assert_response :success
-    assert_select ".store-menu-page a[href=?]", favorites_path
+    assert_select ".store-menu-page .catalog-menu-links a[href=?]", root_path(category_id: @published.category_id, anchor: "catalog-title")
+    assert_select ".tab-bar a[href=?]", favorites_path
     assert_select ".store-menu-page a[href=?]", archive_path
-    assert_select ".store-menu-page a[href=?]", about_path
+    assert_select ".tab-bar a[href=?]", about_path
 
     get favorites_path
     assert_response :success
