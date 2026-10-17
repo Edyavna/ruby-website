@@ -17,6 +17,9 @@
         return_to = session[:admin_return_to]
         reset_session
         session[:admin_user_id] = admin_user.id
+        session[:admin_session_version] = admin_user.session_version
+        session[:admin_password_fingerprint] = Digest::SHA256.hexdigest(admin_user.password_digest)
+        session[:admin_expires_at] = 12.hours.from_now.to_i
         destination = return_to.to_s.start_with?("/admin/") && !return_to.to_s.start_with?("//") ? return_to : admin_root_path
         redirect_to destination, notice: "Вы вошли в админ-панель."
       else
@@ -26,6 +29,7 @@
     end
 
     def destroy
+      current_admin_user&.increment!(:session_version)
       reset_session
       redirect_to root_path, notice: "Вы вышли из админ-панели."
     end

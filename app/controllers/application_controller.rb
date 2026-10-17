@@ -1,3 +1,5 @@
+require "digest"
+
 class ApplicationController < ActionController::Base
   around_action :with_current_store
   helper_method :current_admin_user, :admin_signed_in?, :current_store, :favorites_cookie_name
@@ -29,7 +31,15 @@ class ApplicationController < ActionController::Base
   def current_admin_user
     return @current_admin_user if defined?(@current_admin_user)
 
-    @current_admin_user = current_store.admin_users.find_by(id: session[:admin_user_id])
+    @current_admin_user = nil
+    return unless session[:admin_session_version].is_a?(Integer)
+    return unless session[:admin_expires_at].is_a?(Integer) && session[:admin_expires_at] > Time.current.to_i
+
+    admin = current_store.admin_users.find_by(id: session[:admin_user_id])
+    return unless admin && admin.session_version == session[:admin_session_version]
+    return unless session[:admin_password_fingerprint] == Digest::SHA256.hexdigest(admin.password_digest)
+
+    @current_admin_user = admin
   end
 
   def admin_signed_in?

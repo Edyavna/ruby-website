@@ -1,0 +1,28 @@
+ru:
+  errors:
+    format: "%{attribute} %{message}"
+    messages:
+      blank: "не может быть пустым"
+      required: "должна быть выбрана"
+      invalid: "имеет неверное значение"
+      taken: "уже используется"
+      too_long: "слишком длинное (максимум %{count} символов)"
+      not_a_number: "должна быть числом"
+      greater_than_or_equal_to: "должна быть не меньше %{count}"
+      less_than: "должна быть меньше %{count}"
+  activerecord:
+    errors:
+      messages:
+        record_invalid: "Не удалось сохранить запись: %{errors}"
+    attributes:
+      product:
+        name: "Название"
+        price: "Цена"
+        category: "Категория"
+        brand: "Бренд"
+        brand_name: "Название бренда"
+        brand_logo: "Логотип бренда"
+        quality_category: "Состояние товара"
+        description: "Описание"
+        color: "Цвет"
+        images: "Изображения"
