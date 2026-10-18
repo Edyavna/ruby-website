@@ -33,7 +33,7 @@ docker compose ps
 ```
 
 Новая база получает seeds: `main`, `second`, состояния, баннеры и, если
-заданы обе переменные администратора, доступ к обоим магазинам. Для существующей
+заданы обе переменные администратора, доступ только к основному магазину. Для существующей
 подготовленной базы изменения seeds применяются отдельно:
 
 ```powershell
@@ -45,6 +45,27 @@ docker compose run --rm web ruby bin/rails db:seed
 сопоставьте его с `127.0.0.1` в локальном hosts. С телефона этот Compose
 недоступен: порт намеренно опубликован только на loopback компьютера.
 Для заказа задайте `telegram_username` соответствующего магазина через консоль.
+
+Для второго магазина назначьте отдельного владельца. Compose передаёт значения
+из текущего PowerShell только при явном `-e`:
+
+```powershell
+$storeOwnerCredential = Get-Credential -Message "Отдельный владелец второго магазина (email и пароль от 12 символов)"
+$env:STORE_OWNER_EMAIL = $storeOwnerCredential.UserName
+$env:STORE_OWNER_PASSWORD = $storeOwnerCredential.GetNetworkCredential().Password
+try {
+    docker compose run --rm -e STORE_SLUG=second -e STORE_OWNER_EMAIL -e STORE_OWNER_PASSWORD web ruby bin/rails stores:owner
+} finally {
+    Remove-Item Env:STORE_OWNER_EMAIL, Env:STORE_OWNER_PASSWORD
+    Remove-Variable storeOwnerCredential
+}
+```
+
+Задача `stores:owner` работает с существующим магазином, создаёт аккаунт или
+проверяет пароль существующего и назначает роль владельца только выбранного
+магазина. Для независимых клиентов используйте разные email и пароли.
+Она не удаляет других участников. Исправление seeds не отзывает уже выданные
+права: проверьте их отдельно по инструкции в [MULTI_STORE.md](MULTI_STORE.md).
 
 ## Управление и проверка сохранения данных
 

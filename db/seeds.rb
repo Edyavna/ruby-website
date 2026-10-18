@@ -16,9 +16,7 @@ if ENV['ADMIN_EMAIL'].present? && ENV['ADMIN_PASSWORD'].present?
   abort "Existing administrator password does not match" if admin.persisted? && !admin.authenticate(ENV['ADMIN_PASSWORD'])
   admin.password = ENV['ADMIN_PASSWORD'] if admin.new_record?
   admin.save!
-  seed_stores.each do |seed_store|
-    seed_store.store_memberships.find_or_create_by!(admin_user: admin) { |membership| membership.role = :owner }
-  end
+  store.store_memberships.find_or_create_by!(admin_user: admin) { |membership| membership.role = :owner }
 end
 
 seed_stores.each do |seed_store|
