@@ -122,8 +122,9 @@ body.has-tab-bar {
   background: var(--surface-soft);
 }
 
-.tab-bar-item:active {
-  background: var(--line);
+.tab-bar-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .tab-bar-icon {

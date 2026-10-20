@@ -27,7 +27,8 @@ RUN gem install bundler -v 4.0.21 --no-document && \
 
 COPY --from=build /usr/local/bundle /usr/local/bundle
 COPY --chown=rails:rails . .
-RUN mkdir -p storage tmp/pids tmp/cache log && \
+RUN chmod +x bin/rails bin/rake && \
+    mkdir -p storage tmp/pids tmp/cache log && \
     chown -R rails:rails storage tmp log
 
 USER rails

@@ -1,0 +1,8 @@
+# Bundler compares this file inside Linux containers; keep line endings stable.
+Gemfile.lock text eol=lf
+
+# Linux entry points must not acquire CRLF on Windows checkouts.
+/bin/rails text eol=lf
+/bin/rake text eol=lf
+*.sh text eol=lf
+/Dockerfile text eol=lf

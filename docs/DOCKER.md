@@ -1,16 +1,30 @@
 # Локальная проверка production через Docker
 
-Нужен Docker Desktop с запущенным Linux Engine и Docker Compose.
+Дата редактирования и сверки с исходниками: **20 октября 2026 года**.
+
+Нужен Docker Desktop с запущенным Linux Engine и Docker Compose. Для показанной генерации секретов нужен локальный Ruby.
 `Dockerfile` собирает Rails без development/test gems; `compose.yaml` запускает
 его вместе с PostgreSQL 17. Это локальная проверка: HTTP доступен только
 на `127.0.0.1:3000`, HTTPS и reverse proxy для сервера ещё нужно настроить.
+
+## Подтверждённое состояние
+
+20 октября 2026 года `docker compose build` успешно собрал `tg-store-web`.
+Пользователь прошёл последовательность локального запуска; PostgreSQL запущен,
+Rails-задача `stores:owner` подключалась к БД. Полный браузерный и production-аудит
+этим не подтверждается. Сервисов в Compose два: `web` и `db`; отдельного
+контейнера для каждой витрины нет. Группа Docker Desktop называется `tg-store`.
 
 ## Первый запуск
 
 В PowerShell из корня проекта:
 
 ```powershell
-Copy-Item .env.example .env
+Set-Location C:\projects\ruby-website
+
+if (-not (Test-Path -LiteralPath .env)) {
+    Copy-Item .env.example .env
+}
 ruby -rsecurerandom -e 'puts SecureRandom.hex(32)'
 ruby -rsecurerandom -e 'puts SecureRandom.hex(64)'
 ```
@@ -46,7 +60,7 @@ docker compose run --rm web ruby bin/rails db:seed
 недоступен: порт намеренно опубликован только на loopback компьютера.
 Для заказа задайте `telegram_username` соответствующего магазина через консоль.
 
-Для второго магазина назначьте отдельного владельца. Compose передаёт значения
+После успешного `db:prepare` для второго магазина назначьте отдельного владельца. Compose передаёт значения
 из текущего PowerShell только при явном `-e`:
 
 ```powershell
@@ -88,7 +102,14 @@ docker compose up -d --force-recreate web
 Тома не заменяют резервные копии. Файлы оформления входят в образ:
 изменения исходников требуют пересборки, live reload не включён.
 
-Для обновления:
+Для обновления кода без миграций:
+
+```powershell
+docker compose build web
+docker compose up -d web
+```
+
+Если изменена схема БД:
 
 ```powershell
 docker compose build
@@ -120,3 +141,33 @@ healthcheck. Compose ждёт готовности БД при запуске we
 Семантика ожидания healthcheck и переменных проверена по документации Docker:
 [порядок запуска](https://docs.docker.com/compose/how-tos/startup-order/),
 [переменные окружения](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/).
+
+## Как устроены команды и повседневный запуск
+
+`docker compose run --rm web ruby bin/rails db:prepare` создаёт временный
+контейнер из образа web с его окружением. Rails подключается к db, подготавливает
+схему и seeds для новой базы. После завершения `--rm` удаляет только временный
+контейнер: данные остаются в PostgreSQL и томах. Это не запуск постоянного сайта.
+Повторный `db:prepare` не сбрасывает существующую базу.
+
+После первоначального запуска Start/Stop группы `tg-store` в Docker Desktop
+управляет существующими контейнерами. Простая остановка/включение не пересобирает
+образ и не копирует изменённые файлы. Политики `restart` в Compose пока нет:
+автоматическое восстановление после сбоя/перезагрузки сервера не настроено.
+
+Фактические имена томов: `tg-store_postgres_data` и `tg-store_store_storage`.
+Не путайте их с локальной development-базой и `storage/` Windows.
+
+## Диагностика известных сообщений
+
+| Сообщение | Значение и действие |
+| --- | --- |
+| `Your lockfile needs to be updated ... frozen mode` | В проверенной сборке причиной были CRLF в `Gemfile.lock`. Используйте LF; правило закреплено в `.gitattributes`. Также проверяйте реальную согласованность Gemfile/lockfile, не отключайте frozen mode вслепую |
+| `Existing owner's password does not match` | Email уже существует, но пароль другой. Для отдельного владельца введите новый email; для существующего — его текущий пароль. Пароль не сбрасывается |
+| `Existing administrator password does not match` | Аналогичная проверка существующего администратора при seeds; проверьте данные перед повтором |
+| `shebang line ending with \r` или `/usr/bin/env: ‘ruby\r’: No such file or directory` | Linux прочитал CRLF в первой строке скрипта. Для `bin/rails` и `bin/rake` закреплён LF в `.gitattributes`, Dockerfile выставляет права исполнения. Старый образ нужно пересобрать и обновить `web`; временный обход — `docker compose exec web ruby bin/rails console` |
+| `Generating image variants require the image_processing gem` | Проект не устанавливает библиотеку обработки вариантов. Исходные вложения и CSS-кадрирование не означают готовую серверную обработку variants |
+
+Чтобы посмотреть состояние и ошибки, используйте `docker compose ps` и
+`docker compose logs --tail 100 web`. Перед передачей логов удаляйте секреты;
+не публикуйте `.env` или полный вывод конфигурации с подставленными значениями.
