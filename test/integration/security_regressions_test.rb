@@ -24,8 +24,6 @@ class SecurityRegressionsTest < ActionDispatch::IntegrationTest
       io: StringIO.new("test-image"), filename: "test.png", content_type: "image/png", identify: false
     )
     get rails_blob_path(blob, only_path: true)
-    assert_response :redirect
-    follow_redirect!
     assert_response :success
     assert_equal "test-image", response.body
   ensure

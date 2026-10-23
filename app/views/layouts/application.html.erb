@@ -13,6 +13,7 @@
       <%= stylesheet_link_tag asset %>
     <% end %>
     <script src="<%= storefront_asset_path('store-state.js') %>" defer></script>
+    <script src="<%= storefront_asset_path('store-images.js') %>" defer></script>
     <script src="<%= storefront_asset_path('application.js') %>" defer></script>
     <% unless controller_path.start_with?("admin/") %>
       <script src="<%= storefront_asset_path('home-navigation.js') %>" defer></script>

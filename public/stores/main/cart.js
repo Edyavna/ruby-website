@@ -79,7 +79,31 @@
     } catch { return []; }
   };
   let cart = read();
-  let products = [];
+  const previewKey = window.storeStorageKey("store-cart-preview:v1", "session");
+  const previewLifetime = 30 * 60 * 1000;
+  const validPreview = (entry) => entry && /^\d+$/.test(entry.id) &&
+    typeof entry.name === "string" && typeof entry.price === "string" &&
+    Number.isFinite(Number(entry.price)) && Number.isInteger(entry.quantity) &&
+    Array.isArray(entry.sizes) && entry.sizes.every((size) => typeof size === "string") &&
+    typeof entry.url === "string" && entry.url.startsWith("/products/") &&
+    (entry.image === null || (typeof entry.image === "string" && entry.image.startsWith("/rails/active_storage/blobs/proxy/")));
+  const readPreview = () => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(previewKey) || "null");
+      if (!saved || !Array.isArray(saved.products) || !Number.isFinite(saved.at) ||
+          Date.now() - saved.at > previewLifetime || saved.at > Date.now()) return [];
+      return saved.products.filter(validPreview).slice(-100);
+    } catch { return []; }
+  };
+  const rememberProducts = (fresh, requestedIds) => {
+    try {
+      const merged = readPreview().filter((product) => !requestedIds.includes(product.id));
+      sessionStorage.setItem(previewKey, JSON.stringify({
+        at: Date.now(), products: [...merged, ...fresh.filter(validPreview)].slice(-100)
+      }));
+    } catch { /* Preview caching is optional; the cart itself remains in localStorage. */ }
+  };
+  let products = readPreview();
   let loading = false;
   let checkingOut = false;
   let requestNumber = 0;
@@ -149,7 +173,8 @@
     const focused = document.activeElement;
     const focusIndex = focused?.closest("[data-cart-row]")?.dataset.cartRow;
     const focusAction = focused?.dataset.cartAction;
-    container.replaceChildren();
+    const existingRows = new Map([...container.children].map((row) => [row.dataset.cartKey, row]));
+    const retained = new Set();
     let total = 0;
     let valid = cart.length > 0;
     cart.forEach((row, index) => {
@@ -158,16 +183,28 @@
       const exceedsStock = product && totalFor(row.id) > product.quantity;
       if (!available) valid = false;
       if (exceedsStock) valid = false;
-      const article = node("article", "product-card cart-item");
+      const key = JSON.stringify([row.id, row.size]);
+      const article = existingRows.get(key) || node("article", "product-card cart-item");
+      retained.add(article);
+      article.dataset.cartKey = key;
       article.dataset.cartRow = index;
-      const imageLink = node(product ? "a" : "div", "product-image cart-item-image");
+      let imageLink = article.querySelector(".cart-item-image");
+      if (!imageLink || imageLink.tagName.toLowerCase() !== (product ? "a" : "div")) {
+        const replacement = node(product ? "a" : "div", "product-image cart-item-image");
+        if (imageLink) imageLink.replaceWith(replacement);
+        else article.prepend(replacement);
+        imageLink = replacement;
+      }
       if (product) imageLink.href = product.url;
       if (product?.image) {
-        const image = node("img");
-        image.src = product.image;
+        let image = imageLink.querySelector("img");
+        if (!image) {
+          image = node("img");
+          imageLink.replaceChildren(image);
+        }
+        if (image.getAttribute("src") !== product.image) image.src = product.image;
         image.alt = product.name;
-        image.loading = "lazy";
-        imageLink.append(image);
+        image.loading = index < 4 ? "eager" : "lazy";
       } else {
         imageLink.textContent = product?.name.charAt(0) || "—";
         if (product) imageLink.setAttribute("aria-label", product.name);
@@ -198,11 +235,16 @@
       quantity.append(minus, node("span", "", row.quantity), plus);
       controls.append(quantity, action("Удалить из корзины", "remove", "Удалить"));
       copy.append(controls);
-      article.append(imageLink, copy);
+      const previousCopy = article.querySelector(".cart-item-copy");
+      if (previousCopy) previousCopy.replaceWith(copy);
+      else article.append(copy);
       if (available) {
         total += Math.round(Number(product.price) * 100) * row.quantity;
       }
-      container.append(article);
+      if (container.children[index] !== article) container.insertBefore(article, container.children[index] || null);
+    });
+    [...container.children].forEach((article) => {
+      if (!retained.has(article)) article.remove();
     });
     page.querySelector("[data-cart-layout]").hidden = cart.length === 0;
     page.querySelector("[data-cart-empty]").hidden = cart.length > 0;
@@ -221,21 +263,26 @@
     if (!page) return;
     const request = ++requestNumber;
     loading = true;
+    page.setAttribute("aria-busy", "true");
     render();
-    status(cart.length ? "Проверяем цены и наличие…" : "");
+    status("");
     const query = new URLSearchParams();
     cart.forEach((row) => query.append("ids[]", row.id));
+    const requestedIds = [...new Set(cart.map((row) => row.id))];
     try {
       const response = await fetch(`/cart/items?${query}`, { cache: "no-store" });
       if (!response.ok) throw new Error();
       const data = await response.json();
       if (request !== requestNumber) return;
       products = data;
+      rememberProducts(data, requestedIds);
       loading = false;
+      page.removeAttribute("aria-busy");
       render();
       status("");
     } catch {
       if (request !== requestNumber) return;
+      page.removeAttribute("aria-busy");
       status("Не удалось проверить корзину. Обновите страницу, чтобы повторить попытку.");
       // Keep checkout disabled until current prices and availability are loaded.
     }
@@ -384,7 +431,9 @@
         query.append("ids[]", form.dataset.productId);
         const response = await fetch(`/cart/items?${query}`, { cache: "no-store" });
         if (!response.ok) return;
-        const current = (await response.json()).find((product) => product.id === form.dataset.productId);
+        const data = await response.json();
+        rememberProducts(data, [form.dataset.productId]);
+        const current = data.find((product) => product.id === form.dataset.productId);
         form.dataset.stock = current?.quantity || 0;
         updateProductForms();
       } catch { /* The server checks current stock again before checkout. */ }

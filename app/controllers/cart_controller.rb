@@ -17,7 +17,7 @@ class CartController < ApplicationController
         color: product.color,
         brand: product.brand_name,
         url: product_path(product),
-        image: image ? url_for(image) : nil
+        image: image ? rails_storage_proxy_path(image, only_path: true) : nil
       }
     }
   end
