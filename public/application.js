@@ -114,24 +114,129 @@
     });
   };
 
+  const favoritePreviewKey = window.storeStorageKey("store-favorites-preview:v1", "session");
+  const favoritePreviewLifetime = 30 * 60 * 1000;
+  let favoritePreviews = new Map();
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(favoritePreviewKey) || "[]");
+    if (Array.isArray(saved)) {
+      favoritePreviews = new Map(saved.slice(-500).filter((entry) => entry &&
+        /^\d+$/.test(entry.id) && typeof entry.html === "string" && entry.html.length < 20000 &&
+        Number.isFinite(entry.at) && entry.at <= Date.now() && Date.now() - entry.at < favoritePreviewLifetime
+      ).map((entry) => [entry.id, entry]));
+    }
+  } catch { /* A preview is optional when storage is unavailable or damaged. */ }
+
+  // Cached markup is only a visual preview. Rebuild it through a small allowlist
+  // so edited browser storage cannot introduce scripts, event handlers or remote URLs.
+  const previewCard = (entry) => {
+    const template = document.createElement("template");
+    template.innerHTML = entry.html;
+    const allowedTags = new Set(["ARTICLE", "DIV", "A", "IMG", "SPAN", "H3", "P", "BUTTON", "SVG", "PATH"]);
+    const allowedAttributes = new Set(["class", "type", "hidden", "alt", "loading", "decoding",
+      "width", "height", "viewbox", "d", "fill", "stroke", "stroke-width", "stroke-linejoin"]);
+    for (const element of template.content.querySelectorAll("*")) {
+      if (!allowedTags.has(element.tagName.toUpperCase())) { element.remove(); continue; }
+      for (const attribute of [...element.attributes]) {
+        const name = attribute.name.toLowerCase();
+        if (name === "href" || name === "src") {
+          try {
+            const url = new URL(attribute.value, location.href);
+            const validPath = name === "href" ? /^\/(products|archive)\/\d+\b/.test(url.pathname) :
+              url.pathname.startsWith("/rails/active_storage/blobs/proxy/") || url.pathname.startsWith("/images/");
+            if (url.origin !== location.origin || !validPath) element.removeAttribute(attribute.name);
+          } catch { element.removeAttribute(attribute.name); }
+        } else if (!allowedAttributes.has(name) && !name.startsWith("data-") && !name.startsWith("aria-")) {
+          element.removeAttribute(attribute.name);
+        }
+      }
+    }
+    const card = template.content.querySelector("article[data-favorite-card]");
+    return card?.dataset.favoriteCard === entry.id ? card : null;
+  };
+  const saveFavoritePreviews = () => {
+    try {
+      let entries = [...favoritePreviews.values()].filter((entry) => Date.now() - entry.at < favoritePreviewLifetime).slice(-500);
+      while (entries.length && JSON.stringify(entries).length > 1000000) entries.shift();
+      favoritePreviews = new Map(entries.map((entry) => [entry.id, entry]));
+      sessionStorage.setItem(favoritePreviewKey, JSON.stringify(entries));
+    } catch { /* Favorites themselves are still stored in localStorage. */ }
+  };
+  const rememberFavoriteCards = (root = document) => {
+    root.querySelectorAll("[data-favorite-card]").forEach((card) => {
+      const id = card.dataset.favoriteCard;
+      if (favorites.includes(id)) favoritePreviews.set(id, { id, html: card.outerHTML, at: Date.now() });
+    });
+    saveFavoritePreviews();
+  };
+  const renderFavorites = (cards, confirmed = false) => {
+    const content = favoritesPage.querySelector("[data-favorites-content]");
+    if (cards.length) {
+      let grid = content.querySelector(".product-grid");
+      if (!grid) {
+        grid = document.createElement("div");
+        grid.className = "product-grid";
+        content.replaceChildren(grid);
+      }
+      const existing = new Map([...grid.children].map((card) => [card.dataset.favoriteCard, card]));
+      const retained = new Set();
+      cards.forEach((next, index) => {
+        const previous = existing.get(next.dataset.favoriteCard);
+        let card = next;
+        if (previous?.isEqualNode(next)) card = previous;
+        else if (previous) {
+          const oldImage = previous.querySelector("img");
+          const newImage = next.querySelector("img");
+          if (oldImage && newImage && oldImage.src === newImage.src) newImage.replaceWith(oldImage);
+          previous.replaceWith(next);
+        }
+        retained.add(card);
+        if (grid.children[index] !== card) grid.insertBefore(card, grid.children[index] || null);
+      });
+      [...grid.children].forEach((card) => { if (!retained.has(card)) card.remove(); });
+    } else if (confirmed || favorites.length === 0) {
+      if (!content.querySelector(".favorites-empty")) {
+        content.replaceChildren(favoritesPage.querySelector("[data-favorites-empty]").content.cloneNode(true));
+      }
+    } else content.replaceChildren();
+    favoritesPage.querySelector("[data-favorites-count]").textContent =
+      cards.length || confirmed || favorites.length === 0 ? `${cards.length} сохранено` : "";
+    updateHearts();
+  };
+  const restoreFavoriteCards = () => {
+    if (!favoritesPage) return;
+    const current = new Map([...favoritesPage.querySelectorAll("[data-favorite-card]")].map((card) => [card.dataset.favoriteCard, card]));
+    const cards = [...favorites].reverse().map((id) => current.get(id) ||
+      (favoritePreviews.has(id) ? previewCard(favoritePreviews.get(id)) : null)).filter(Boolean);
+    renderFavorites(cards);
+  };
+
   let favoritesRequest = 0;
   const loadFavorites = async () => {
     if (!favoritesPage) return;
     const request = ++favoritesRequest;
     const content = favoritesPage.querySelector("[data-favorites-content]");
     const message = favoritesPage.querySelector("[data-favorites-message]");
+    restoreFavoriteCards();
+    message.textContent = "";
+    if (favorites.length === 0) { content.removeAttribute("aria-busy"); return; }
+    const requestedIds = [...favorites];
     const query = new URLSearchParams({ fragment: "1" });
     favorites.forEach((id) => query.append("ids[]", id));
     content.setAttribute("aria-busy", "true");
-    message.textContent = "Загружаем избранное…";
     try {
       const response = await fetch(`/favorites?${query}`, { credentials: "same-origin" });
       if (!response.ok) throw new Error("Favorites request failed");
       const html = await response.text();
       if (request !== favoritesRequest) return;
-      content.innerHTML = html;
-      const count = content.querySelectorAll("[data-favorite-card]").length;
-      favoritesPage.querySelector("[data-favorites-count]").textContent = `${count} сохранено`;
+      const fragment = document.createElement("template");
+      fragment.innerHTML = html;
+      if (!fragment.content.querySelector(".product-grid, .favorites-empty")) throw new Error("Invalid favorites response");
+      const cards = [...fragment.content.querySelectorAll("[data-favorite-card]")]
+        .filter((card) => favorites.includes(card.dataset.favoriteCard));
+      requestedIds.forEach((id) => favoritePreviews.delete(id));
+      renderFavorites(cards, true);
+      rememberFavoriteCards(content);
       message.textContent = "";
       updateHearts();
     } catch {
@@ -150,6 +255,11 @@
       const next = favorites.includes(id) ? favorites.filter((value) => value !== id) : [...favorites, id].slice(-500);
       localStorage.setItem(favoriteKey, JSON.stringify(next));
       favorites = next;
+      rememberFavoriteCards();
+      if (!next.includes(id)) {
+        favoritePreviews.delete(id);
+        saveFavoritePreviews();
+      }
       syncFavoriteLikes();
       updateHearts();
       if (favoritesPage) {
@@ -176,6 +286,8 @@
     loadFavorites();
     syncFavoriteLikes();
   });
+  rememberFavoriteCards();
+  restoreFavoriteCards();
   updateHearts();
 
   const heroCarousel = document.querySelector("[data-hero-carousel]");

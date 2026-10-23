@@ -263,8 +263,9 @@
     if (!page) return;
     const request = ++requestNumber;
     loading = true;
+    page.setAttribute("aria-busy", "true");
     render();
-    status(cart.length ? "Проверяем цены и наличие…" : "");
+    status("");
     const query = new URLSearchParams();
     cart.forEach((row) => query.append("ids[]", row.id));
     const requestedIds = [...new Set(cart.map((row) => row.id))];
@@ -276,10 +277,12 @@
       products = data;
       rememberProducts(data, requestedIds);
       loading = false;
+      page.removeAttribute("aria-busy");
       render();
       status("");
     } catch {
       if (request !== requestNumber) return;
+      page.removeAttribute("aria-busy");
       status("Не удалось проверить корзину. Обновите страницу, чтобы повторить попытку.");
       // Keep checkout disabled until current prices and availability are loaded.
     }

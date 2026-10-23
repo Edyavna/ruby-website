@@ -47,7 +47,9 @@ class StorePagesTest < ActionDispatch::IntegrationTest
 
     get favorites_path
     assert_response :success
-    assert_select ".favorites-empty", text: /Нажмите сердечко/
+    assert_select "[data-favorites-content] .favorites-empty", count: 0
+    assert_select "template[data-favorites-empty] .favorites-empty", text: /Нажмите сердечко/
+    assert_select "[data-favorites-message]", text: ""
     get about_path
     assert_response :success
     assert_select "h1", text: "О нас"

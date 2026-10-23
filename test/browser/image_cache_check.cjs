@@ -65,7 +65,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     const cartImage = await page.locator(".cart-item-image img").elementHandle();
     assert.ok(cartImage);
     await page.evaluate(() => window.dispatchEvent(new StorageEvent("storage", { key: window.storeStorageKey("store-cart:v1") })));
-    await page.waitForFunction(() => document.querySelector("[data-cart-status]").textContent === "");
+    await page.waitForFunction(() => !document.querySelector("[data-cart-page]").hasAttribute("aria-busy"));
     assert.ok(await cartImage.evaluate((image) => image.isConnected && document.querySelector(".cart-item-image img") === image),
       "background validation must keep the same image element");
 
@@ -77,15 +77,37 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
       const image = document.querySelector(".cart-item-image img");
       return image?.complete && image.naturalWidth > 0;
     }, null, { timeout: 5000 });
-    assert.equal(await page.locator("[data-cart-status]").textContent(), "Проверяем цены и наличие…");
+    assert.equal(await page.locator("[data-cart-status]").textContent(), "");
+    assert.equal(await page.locator("[data-cart-status]").isVisible(), false);
+    const beforeValidation = await page.locator("[data-cart-layout]").boundingBox();
     assert.equal(await page.locator("[data-cart-checkout]").isDisabled(), true);
     release();
-    await page.waitForFunction(() => document.querySelector("[data-cart-status]").textContent === "");
+    await page.waitForFunction(() => !document.querySelector("[data-cart-page]").hasAttribute("aria-busy"));
+    const afterValidation = await page.locator("[data-cart-layout]").boundingBox();
+    assert.equal(afterValidation.y, beforeValidation.y, "background validation must not move the cart");
     await page.unroute("**/cart/items?**");
 
     await page.goto(`${base}/favorites`, { waitUntil: "networkidle" });
     await waitPhotos();
     assert.equal(await page.locator("[data-favorite-card]").count(), 1);
+    let releaseFavorites;
+    const favoritesGate = new Promise((resolve) => { releaseFavorites = resolve; });
+    await page.route("**/favorites?**", async (route) => { await favoritesGate; await route.continue(); });
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.waitForFunction(() => {
+      const image = document.querySelector("[data-favorite-card] img");
+      return image?.complete && image.naturalWidth > 0;
+    });
+    assert.equal(await page.locator("[data-favorites-content] .favorites-empty").count(), 0);
+    assert.equal(await page.locator("[data-favorites-message]").textContent(), "");
+    const favoriteImage = await page.locator("[data-favorite-card] img").elementHandle();
+    const beforeFavorites = await page.locator("[data-favorite-card]").boundingBox();
+    releaseFavorites();
+    await page.waitForFunction(() => !document.querySelector("[data-favorites-content]").hasAttribute("aria-busy"));
+    assert.ok(await favoriteImage.evaluate((image) => image.isConnected && document.querySelector("[data-favorite-card] img") === image));
+    const afterFavorites = await page.locator("[data-favorite-card]").boundingBox();
+    assert.equal(afterFavorites.y, beforeFavorites.y);
+    await page.unroute("**/favorites?**");
     await page.goto(new URL(href, base).href, { waitUntil: "networkidle" });
     await waitPhotos();
     const broken = await page.locator("img").evaluateAll((images) => images.filter((image) => image.complete && image.naturalWidth === 0).length);
@@ -95,7 +117,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     assert.ok(cacheHits.length > 0, "repeat photos should come from the browser cache");
     assert.ok(photos.every((photo) => !photo.url.includes("/disk/") && !photo.url.includes("/blobs/redirect/")));
     console.log(JSON.stringify({ base, imageCount, broken, jsErrors: errors.length, imageResponses: photos.length,
-      cacheHits: cacheHits.length, cartImagePreserved: true, previewBeforeNetworkResponse: true }, null, 2));
+      cacheHits: cacheHits.length, cartImagePreserved: true, previewBeforeNetworkResponse: true,
+      favoritesPreviewBeforeNetworkResponse: true, favoritesImagePreserved: true, noLoadingLayoutShift: true }, null, 2));
   } finally {
     await browser.close();
   }

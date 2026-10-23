@@ -6,8 +6,13 @@
   <p class="store-section-description">Ваши находки, сохранённые на этом устройстве.</p>
   <p class="favorites-message" role="status" data-favorites-message></p>
   <div data-favorites-content>
-    <%= render "store_pages/favorite_products", products: @products %>
+    <% if @products.any? %>
+      <%= render "store_pages/favorite_products", products: @products %>
+    <% end %>
   </div>
+  <template data-favorites-empty>
+    <%= render "store_pages/favorite_products", products: [] %>
+  </template>
   <noscript>
     <p>Включите JavaScript, чтобы сохранять товары и видеть своё избранное.</p>
   </noscript>

@@ -19,6 +19,7 @@ class CartIntegrationTest < ActionDispatch::IntegrationTest
     assert_select ".tab-bar a", count: 5
     assert_select '.tab-bar a[aria-current="page"]', text: /Корзина/
     assert_select '[data-cart-page]'
+    assert_select '[data-cart-status]', text: ""
     get store_menu_path
     assert_response :success
     assert_select ".catalog-menu-links a", text: @product.category.name
