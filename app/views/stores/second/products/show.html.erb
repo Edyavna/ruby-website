@@ -10,7 +10,14 @@
       <div class="product-gallery" data-gallery>
         <div class="gallery-main" aria-label="Фотографии товара">
           <% gallery.each_with_index do |attachment, index| %>
-            <%= image_tag attachment, alt: "#{@product.name}, фото #{index + 1}", class: (index.zero? ? "is-active" : ""), aria: { hidden: !index.zero? }, data: { gallery_image: index } %>
+            <%= image_tag attachment,
+              alt: "#{@product.name}, фото #{index + 1}",
+              class: (index.zero? ? "is-active" : ""),
+              loading: "eager",
+              fetchpriority: index.zero? ? "high" : "auto",
+              decoding: "async",
+              aria: { hidden: !index.zero? },
+              data: { gallery_image: index } %>
           <% end %>
         </div>
         <% if gallery.length > 1 %>

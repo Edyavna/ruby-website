@@ -583,7 +583,8 @@
           try {
             await image.decode();
           } catch {
-            // Keep the selected image and its alternative text available on load errors.
+            // Keep the last visible photo while store-images.js retries the failed one.
+            if (image.naturalWidth === 0) return;
           }
         }
         if (requestedIndex !== index) return;

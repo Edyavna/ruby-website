@@ -4,7 +4,10 @@
     <%= link_to destination, class: "product-card-link", data: { catalog_product: true } do %>
       <div class="product-image">
         <% if product.gallery_attachments.any? %>
-          <%= image_tag product.gallery_attachments.first, alt: product.name, loading: "lazy", decoding: "async" %>
+          <%= image_tag product.gallery_attachments.first,
+            alt: product.name,
+            loading: local_assigns.fetch(:product_counter, 0) < 4 ? "eager" : "lazy",
+            decoding: "async" %>
         <% else %>
           <div class="image-placeholder" aria-hidden="true">
             <span class="placeholder-mark"><%= product.name.first %></span>
