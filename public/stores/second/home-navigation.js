@@ -69,3 +69,31 @@
   }
   window.addEventListener("pageshow", updateLink);
 })();
+
+// Keep a repeated link click from restarting an in-flight document request.
+(() => {
+  "use strict";
+
+  let pendingUrl = null;
+  window.addEventListener("pageshow", () => { pendingUrl = null; });
+  window.addEventListener("click", (event) => {
+    if (event.defaultPrevented || event.button !== 0 ||
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+    const link = event.target.closest?.("a[href]");
+    if (!link || link.hasAttribute("download") ||
+        (link.target && link.target.toLowerCase() !== "_self")) return;
+
+    const url = new URL(link.href, location.href);
+    if (url.origin !== location.origin || !["http:", "https:"].includes(url.protocol)) return;
+    // Hash links remain available, including while another page is loading.
+    if (url.pathname === location.pathname && url.search === location.search &&
+        (url.hash || link.getAttribute("href").startsWith("#"))) return;
+
+    if (pendingUrl === url.href) {
+      event.preventDefault();
+      return;
+    }
+    pendingUrl = url.href;
+  });
+})();

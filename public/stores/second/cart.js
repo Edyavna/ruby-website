@@ -124,7 +124,7 @@
       add.disabled = total >= stock;
       controls.hidden = count === 0;
       form.querySelector("[data-product-count]").textContent = count;
-      form.querySelector("[data-product-minus]").disabled = count <= 1;
+      form.querySelector("[data-product-minus]").disabled = count === 0;
       form.querySelector("[data-product-plus]").disabled = total >= stock || count >= 99;
       if (stock === 0) message.textContent = "Товар закончился.";
       else if (total > stock) message.textContent = `В корзине ${total} шт., в наличии ${stock}. Уменьшите количество в корзине.`;
@@ -229,7 +229,7 @@
         return button;
       };
       const minus = action("Уменьшить количество", "minus", "−");
-      minus.disabled = checkingOut || row.quantity === 1;
+      minus.disabled = checkingOut;
       const plus = action("Увеличить количество", "plus", "+");
       plus.disabled = checkingOut || row.quantity === 99 || !available || totalFor(row.id) >= product.quantity || loading;
       quantity.append(minus, node("span", "", row.quantity), plus);
@@ -352,7 +352,7 @@
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       changeQuantity(1);
-      const target = form.querySelector('[data-product-quantity]:not([hidden]) button:not(:disabled)') || form.querySelector("[data-product-cart-state]");
+      const target = form.querySelector('[data-product-quantity]:not([hidden]) button:not(:disabled):not([hidden])') || form.querySelector("[data-product-cart-state]");
       if (!target.matches("button")) target.setAttribute("tabindex", "-1");
       target.focus({ preventScroll: true });
     });

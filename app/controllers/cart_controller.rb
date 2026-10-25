@@ -53,7 +53,9 @@ class CartController < ApplicationController
     message = "Здравствуйте! Хочу заказать в #{helpers.store_name}:\n\n#{lines.join("\n\n")}\n\nИтого: #{money(total)}\nПодскажите, пожалуйста, наличие и условия доставки."
     return invalid_cart("Заказ слишком большой для одного сообщения. Разделите его на несколько заказов.") if message.length > 3500
 
-    render json: { url: "#{contact}?#{ { text: message }.to_query }" }
+    # Telegram treats a literal '+' as text rather than a space in the draft.
+    query = { text: message }.to_query.gsub("+", "%20")
+    render json: { url: "#{contact}?#{query}" }
   end
 
   private

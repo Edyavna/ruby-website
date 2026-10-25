@@ -182,7 +182,7 @@ body.has-tab-bar {
   font-size: 20px;
 }
 
-.cart-quantity button:active {
+.cart-quantity button:not(:disabled):active {
   background: var(--surface-soft);
 }
 
