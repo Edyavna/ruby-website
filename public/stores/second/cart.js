@@ -379,11 +379,10 @@
     const next = cart.map((row) => ({ ...row }));
     const currentIndex = next.findIndex((row) => row.id === selected.id && row.size === selected.size);
     if (currentIndex < 0) { render(); return; }
-    if (button.dataset.cartAction === "remove") next.splice(currentIndex, 1);
+    if (button.dataset.cartAction === "remove" || (button.dataset.cartAction === "minus" && next[currentIndex].quantity <= 1)) next.splice(currentIndex, 1);
     else {
       const product = products.find((item) => item.id === selected.id);
       if (button.dataset.cartAction === "plus" && (!product || totalFor(selected.id) >= product.quantity || next[currentIndex].quantity >= 99)) { render(); return; }
-      if (button.dataset.cartAction === "minus" && next[currentIndex].quantity <= 1) return;
       next[currentIndex].quantity += button.dataset.cartAction === "plus" ? 1 : -1;
     }
     if (save(next)) { status(""); render(); }
