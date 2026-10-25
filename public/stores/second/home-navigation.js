@@ -43,6 +43,11 @@
     const saved = readState(stateKey);
     if (isHome) {
       event.preventDefault();
+      window.scrollTo({
+        top: 0,
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
+      });
+      save();
       return;
     }
     try {

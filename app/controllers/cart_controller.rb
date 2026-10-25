@@ -4,7 +4,7 @@ class CartController < ApplicationController
 
   def items
     ids = Array(params[:ids]).first(100).grep(String).select { |id| id.match?(/\A\d+\z/) }
-    products = current_store.products.visible.where(id: ids).with_attached_images.with_attached_image
+    products = current_store.products.visible.where(id: ids).includes(:product_variants).with_attached_images.with_attached_image
     response.headers["Cache-Control"] = "no-store"
     render json: products.map { |product|
       image = product.gallery_attachments.first
@@ -14,6 +14,7 @@ class CartController < ApplicationController
         price: product.price.to_s("F"),
         quantity: product.quantity,
         sizes: product.sizes,
+        size_stock: product.size_stock,
         color: product.color,
         brand: product.brand_name,
         url: product_path(product),
@@ -27,7 +28,7 @@ class CartController < ApplicationController
     return invalid_cart("Добавьте товары в корзину.") unless rows.is_a?(Array) && rows.size.between?(1, 100)
     return invalid_cart unless rows.all? { |row| row.respond_to?(:permit) && row[:id].to_s.match?(/\A\d+\z/) }
 
-    products = current_store.products.visible.where(id: rows.map { |row| row[:id] }).index_by { |product| product.id.to_s }
+    products = current_store.products.visible.where(id: rows.map { |row| row[:id] }).includes(:product_variants).index_by { |product| product.id.to_s }
     total = 0.to_d
     lines = []
     requested = Hash.new(0)
@@ -37,9 +38,12 @@ class CartController < ApplicationController
       quantity = row[:quantity].to_s
       return invalid_cart unless product && quantity.match?(/\A[1-9]\d?\z/)
       return invalid_cart unless product.sizes.empty? ? size.empty? : product.sizes.include?(size)
-      requested[product.id] += quantity.to_i
-      if requested[product.id] > product.quantity
-        return invalid_cart("Недостаточно товара «#{product.name}»: в наличии #{product.quantity} шт. Уменьшите количество в корзине.")
+      key = product.size_stock ? [product.id, size] : product.id
+      requested[key] += quantity.to_i
+      available = product.stock_for(size)
+      if requested[key] > available
+        label = size.present? ? " (размер #{size})" : ""
+        return invalid_cart("Недостаточно товара «#{product.name}»#{label}: в наличии #{available} шт. Уменьшите количество в корзине.")
       end
 
       subtotal = product.price * quantity.to_i

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_17_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_25_190000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -107,6 +107,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_17_000000) do
     t.index ["visitor_key", "product_id"], name: "index_product_likes_on_visitor_key_and_product_id", unique: true
   end
 
+  create_table "product_variants", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.bigint "product_id", null: false
+    t.integer "quantity", default: 0, null: false
+    t.string "size", default: "", null: false
+    t.datetime "updated_at", null: false
+    t.index ["product_id", "size"], name: "index_product_variants_on_product_id_and_size", unique: true
+    t.index ["product_id"], name: "index_product_variants_on_product_id"
+    t.check_constraint "quantity >= 0 AND quantity <= 99999", name: "variant_quantity_range"
+  end
+
   create_table "product_views", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.bigint "product_id", null: false
@@ -195,6 +206,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_17_000000) do
   add_foreign_key "brands", "stores"
   add_foreign_key "categories", "stores"
   add_foreign_key "product_likes", "products"
+  add_foreign_key "product_variants", "products"
   add_foreign_key "product_views", "products"
   add_foreign_key "products", "brands"
   add_foreign_key "products", "brands", column: ["brand_id", "store_id"], primary_key: ["id", "store_id"], name: "products_brands_same_store"

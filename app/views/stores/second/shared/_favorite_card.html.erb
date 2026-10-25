@@ -1,5 +1,5 @@
 <article class="product-card" data-favorite-card="<%= product.id %>">
-  <% destination = product.archived? ? archived_product_path(product) : product_path(product, catalog: catalog_parameters) %>
+  <% destination = product.archived? ? archived_product_path(product) : product_path(product, catalog: catalog_parameters(include_page: true)) %>
   <div class="product-card-photo">
     <%= link_to destination, class: "product-card-link", data: { catalog_product: true } do %>
       <div class="product-image">

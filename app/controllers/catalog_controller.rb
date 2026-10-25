@@ -1,4 +1,6 @@
 class CatalogController < ApplicationController
+  PER_PAGE = 24
+
   def index
     @banner = current_store.banner || current_store.build_banner
     @categories = current_store.categories.order(:name)
@@ -22,10 +24,16 @@ class CatalogController < ApplicationController
                         .under_price(@max_price)
 
     @products = case params[:sort]
-                when "price_asc" then @products.reorder(price: :asc)
-                when "price_desc" then @products.reorder(price: :desc)
-                else @products
+                when "price_asc" then @products.reorder(price: :asc, id: :desc)
+                when "price_desc" then @products.reorder(price: :desc, id: :desc)
+                else @products.reorder(created_at: :desc, id: :desc)
                 end
+    @total_products = @products.count
+    @total_pages = [(@total_products.to_f / PER_PAGE).ceil, 1].max
+    requested_page = params[:page].is_a?(String) && params[:page].match?(/\A\d{1,12}\z/) ? params[:page].to_i : 1
+    @page = requested_page.clamp(1, @total_pages)
+    @products = @products.limit(PER_PAGE).offset((@page - 1) * PER_PAGE)
+                         .with_attached_images.with_attached_image
   end
 
   private
