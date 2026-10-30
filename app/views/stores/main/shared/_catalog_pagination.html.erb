@@ -1,0 +1,21 @@
+<% if @total_pages > 1 %>
+  <nav class="catalog-pagination" aria-label="Страницы каталога">
+    <% if @page > 1 %>
+      <%= link_to "Назад", root_path(catalog_parameters.merge(page: @page - 1).symbolize_keys.merge(anchor: "catalog-title")), rel: "prev" %>
+    <% end %>
+    <% pages = ([1, @total_pages] + ((@page - 1)..(@page + 1)).to_a).select { |page| page.between?(1, @total_pages) }.uniq.sort %>
+    <% pages.each_with_index do |page, index| %>
+      <% if index.positive? && page - pages[index - 1] > 1 %>
+        <span class="pagination-gap" aria-hidden="true">…</span>
+      <% end %>
+      <% if page == @page %>
+        <span class="pagination-current" aria-current="page" aria-label="Страница <%= page %>"><%= page %></span>
+      <% else %>
+        <%= link_to page, root_path(catalog_parameters.merge(page: page).symbolize_keys.merge(anchor: "catalog-title")), aria: { label: "Страница #{page}" } %>
+      <% end %>
+    <% end %>
+    <% if @page < @total_pages %>
+      <%= link_to "Далее", root_path(catalog_parameters.merge(page: @page + 1).symbolize_keys.merge(anchor: "catalog-title")), rel: "next" %>
+    <% end %>
+  </nav>
+<% end %>

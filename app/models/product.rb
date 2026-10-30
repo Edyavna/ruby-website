@@ -16,6 +16,10 @@ class Product < ApplicationRecord
   validates_associated :quality_category
   has_many :product_views, dependent: :delete_all
   has_many :product_likes, dependent: :delete_all
+  has_many :product_variants, dependent: :destroy, inverse_of: :product, autosave: true
+  before_validation :apply_variant_quantities
+  validates_associated :product_variants
+  attr_reader :variant_quantities
   has_one_attached :image
   has_one_attached :brand_logo
   has_many_attached :images
@@ -38,9 +42,13 @@ class Product < ApplicationRecord
   scope :visible, -> { published.order(created_at: :desc) }
   scope :in_category, ->(category_id) { where(category_id:) if category_id.present? }
   scope :under_price, ->(max_price) { where(price: ..max_price) if max_price.present? }
-  scope :with_size, ->(size) { where("sizes @> ARRAY[?]::varchar[]", size) if size.present? }
+  scope :with_size, ->(size) { with_sizes([size]) if size.present? }
 
-  scope :with_sizes, ->(sizes) { where("sizes && ARRAY[?]::varchar[]", sizes) if sizes.present? }
+  scope :with_sizes, ->(sizes) {
+    if sizes.present?
+      where("EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = products.id AND v.size IN (?) AND v.quantity > 0) OR (NOT EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = products.id) AND products.quantity > 0 AND products.sizes && ARRAY[?]::varchar[])", sizes, sizes)
+    end
+  }
   scope :with_colors, ->(colors) { where(color: colors) if colors.present? }
   scope :above_price, ->(min_price) { where(price: min_price..) if min_price.present? }
 
@@ -68,6 +76,48 @@ class Product < ApplicationRecord
 
   def status_label
     STATUS_LABELS.fetch(status.to_sym)
+  end
+
+  def variant_quantities=(values)
+    @variant_quantities = values.to_h.transform_keys { |key| key.to_s == "_none" ? "" : key.to_s }
+  end
+
+  def size_stock
+    variants = product_variants.reject(&:marked_for_destruction?)
+    variants.any? ? variants.to_h { |variant| [variant.size, variant.quantity] } : nil
+  end
+
+  def stock_for(size)
+    stock = size_stock
+    stock ? stock.fetch(size.to_s, 0) : quantity
+  end
+
+  private def apply_variant_quantities
+    if @variant_quantities
+      entries = @variant_quantities.reject { |_size, count| count.to_s.blank? }
+      if entries.empty?
+        errors.add(:base, "Укажите остаток хотя бы одного размера или товара без размера.")
+        return
+      end
+      if entries.key?("") && entries.keys.any?(&:present?)
+        errors.add(:base, "Выберите размеры или товар без размера, но не оба варианта.")
+        return
+      end
+      unless entries.all? { |size, count| size.length <= 30 && count.to_s.match?(/\A\d{1,5}\z/) }
+        errors.add(:base, "Остатки размеров должны быть целыми числами от 0 до 99999.")
+        return
+      end
+      product_variants.each { |variant| variant.mark_for_destruction unless entries.key?(variant.size) }
+      entries.each do |size, count|
+        variant = product_variants.find { |item| item.size == size } || product_variants.build(size: size)
+        variant.quantity = count.to_i
+      end
+    end
+    variants = product_variants.reject(&:marked_for_destruction?)
+    if variants.any?
+      self.sizes = variants.map(&:size).reject(&:blank?)
+      self.quantity = variants.sum { |variant| variant.quantity.to_i }
+    end
   end
 
 

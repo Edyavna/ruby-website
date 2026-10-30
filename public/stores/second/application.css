@@ -182,7 +182,7 @@ body.has-tab-bar {
   font-size: 20px;
 }
 
-.cart-quantity button:active {
+.cart-quantity button:not(:disabled):active {
   background: var(--surface-soft);
 }
 
@@ -4746,4 +4746,48 @@ input[type="submit"].primary,
   .tab-bar {
     bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   }
+}
+
+.catalog-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  margin-top: 32px;
+}
+
+.catalog-pagination a,
+.catalog-pagination .pagination-current {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  color: var(--ink);
+  background: var(--surface);
+  text-decoration: none;
+}
+
+.catalog-pagination .pagination-current {
+  color: var(--surface);
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.catalog-pagination a:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.catalog-pagination .pagination-gap {
+  color: var(--muted);
+}
+
+.size-picker-choice input:disabled + label {
+  opacity: 0.4;
+  cursor: default;
 }

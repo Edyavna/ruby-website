@@ -46,13 +46,21 @@ class CartIntegrationTest < ActionDispatch::IntegrationTest
 
   test "checkout builds seller draft using server prices quantities sizes and links" do
     prepare_csrf
-    @product.update!(price: 1500.25)
+    @product.update!(price: 1500.25, name: "Футболка A+B & 100% #1")
     post cart_checkout_path, params: { items: [{ id: @product.id, size: "S", quantity: 2, price: 1 }] }, headers: @headers, as: :json
     assert_response :success
     url = URI.parse(response.parsed_body["url"])
     assert_equal "t.me", url.host
     assert_equal "/test_seller", url.path
+    assert_not_includes url.query, "+"
+    assert_includes url.query, "%20"
+    assert_includes url.query, "%2B"
+    # Decode percent escapes without treating '+' as a space, like Telegram.
+    telegram_text = URI::DEFAULT_PARSER.unescape(url.query.delete_prefix("text="))
     text = Rack::Utils.parse_nested_query(url.query)["text"]
+    assert_equal text, telegram_text
+    assert_includes telegram_text, "Здравствуйте! Хочу заказать"
+    assert_includes telegram_text, "\n\n1. #{@product.name}"
     assert_includes text, @product.name
     assert_includes text, "Размер: S"
     assert_includes text, "2 шт."

@@ -109,14 +109,22 @@
   let requestNumber = 0;
   const productForms = [...document.querySelectorAll("[data-cart-add]")];
   const totalFor = (id, rows = cart) => rows.filter((row) => row.id === id).reduce((sum, row) => sum + row.quantity, 0);
+  const selectedSize = (form) => form.querySelector('input[name="size"]:checked')?.value || new FormData(form).get("size") || "";
+  const formStock = (form) => {
+    try { return JSON.parse(form.dataset.sizeStock || "null"); } catch { return null; }
+  };
+  const rowStock = (product, size) => product?.size_stock ? (product.size_stock[size] || 0) : (product?.quantity || 0);
+  const rowTotal = (product, row, rows = cart) => product?.size_stock ?
+    rows.filter((item) => item.id === row.id && item.size === row.size).reduce((sum, item) => sum + item.quantity, 0) : totalFor(row.id, rows);
   const updateProductForms = () => {
     productForms.forEach((form) => {
       const id = form.dataset.productId;
-      const stock = Number(form.dataset.stock);
-      const size = new FormData(form).get("size") || "";
+      const size = selectedSize(form);
+      const stockMap = formStock(form);
+      const stock = stockMap ? (stockMap[size] || 0) : Number(form.dataset.stock);
       const selected = cart.find((row) => row.id === id && row.size === size);
-      const total = totalFor(id);
       const count = selected?.quantity || 0;
+      const total = stockMap ? count : totalFor(id);
       const add = form.querySelector("[data-cart-add-button]");
       const controls = form.querySelector("[data-product-quantity]");
       const message = form.querySelector("[data-product-cart-state]");
@@ -124,14 +132,19 @@
       add.disabled = total >= stock;
       controls.hidden = count === 0;
       form.querySelector("[data-product-count]").textContent = count;
-      form.querySelector("[data-product-minus]").disabled = count <= 1;
+      form.querySelector("[data-product-minus]").disabled = count === 0;
       form.querySelector("[data-product-plus]").disabled = total >= stock || count >= 99;
-      if (stock === 0) message.textContent = "Товар закончился.";
-      else if (total > stock) message.textContent = `В корзине ${total} шт., в наличии ${stock}. Уменьшите количество в корзине.`;
-      else if (total > 0 && count === 0) {
-        const variants = cart.filter((row) => row.id === id).map((row) => `${row.size ? `${row.size}: ` : ""}${row.quantity} шт.`).join(", ");
-        message.textContent = `В корзине: ${variants}.`;
-      } else message.textContent = "";
+      const variants = cart.filter((row) => row.id === id);
+      const summary = variants.map((row) => `${row.size || "Без размера"} × ${row.quantity}`).join(" · ");
+      const allCount = totalFor(id);
+      message.textContent = allCount ? `В корзине: ${summary}. Всего: ${allCount} шт.` : "";
+      const stockState = form.querySelector("[data-product-stock-state]");
+      if (stockState) stockState.textContent = total > stock ?
+        `В наличии ${stock} шт. Уменьшите количество выбранного размера.` :
+        (stock === 0 ? "Выбранный размер закончился." : `В наличии: ${stock} шт.`);
+      if (stockMap) form.querySelectorAll('input[name="size"]').forEach((input) => {
+        input.disabled = !(stockMap[input.value] > 0);
+      });
     });
   };
   const status = (message) => {
@@ -179,8 +192,8 @@
     let valid = cart.length > 0;
     cart.forEach((row, index) => {
       const product = products.find((item) => item.id === row.id);
-      const available = product && product.quantity > 0 && (product.sizes.length ? product.sizes.includes(row.size) : row.size === "");
-      const exceedsStock = product && totalFor(row.id) > product.quantity;
+      const available = product && rowStock(product, row.size) > 0 && (product.sizes.length ? product.sizes.includes(row.size) : row.size === "");
+      const exceedsStock = product && rowTotal(product, row) > rowStock(product, row.size);
       if (!available) valid = false;
       if (exceedsStock) valid = false;
       const key = JSON.stringify([row.id, row.size]);
@@ -216,7 +229,7 @@
       title.append(link);
       copy.append(title, node("p", "product-meta", [row.size || "Размер уточняется", product?.brand].filter(Boolean).join(" · ")));
       if (!available && !loading) copy.append(node("p", "contact-unavailable", "Товар или выбранный размер больше недоступен. Удалите его из корзины."));
-      else if (exceedsStock && !loading) copy.append(node("p", "contact-unavailable", `В наличии ${product.quantity} шт. Уменьшите количество.`));
+      else if (exceedsStock && !loading) copy.append(node("p", "contact-unavailable", `В наличии ${rowStock(product, row.size)} шт. Уменьшите количество.`));
       if (product) copy.append(node("p", "product-card-price", money(Number(product.price))));
       const controls = node("div", "cart-item-controls");
       const quantity = node("div", "cart-quantity");
@@ -229,9 +242,9 @@
         return button;
       };
       const minus = action("Уменьшить количество", "minus", "−");
-      minus.disabled = checkingOut || row.quantity === 1;
+      minus.disabled = checkingOut;
       const plus = action("Увеличить количество", "plus", "+");
-      plus.disabled = checkingOut || row.quantity === 99 || !available || totalFor(row.id) >= product.quantity || loading;
+      plus.disabled = checkingOut || row.quantity === 99 || !available || rowTotal(product, row) >= rowStock(product, row.size) || loading;
       quantity.append(minus, node("span", "", row.quantity), plus);
       controls.append(quantity, action("Удалить из корзины", "remove", "Удалить"));
       copy.append(controls);
@@ -308,7 +321,7 @@
       let pointerSelection = false;
       const updateSize = (animate = false) => {
         const input = picker.querySelector("input:checked");
-        if (!input) return;
+        if (!input || input.disabled) { activeCopy.hidden = true; return; }
         const label = input.nextElementSibling;
         const left = label.parentElement.offsetLeft;
         const right = Math.max(0, track.offsetWidth - left - label.offsetWidth);
@@ -331,12 +344,13 @@
     const changeQuantity = (delta) => {
       cart = read();
       const id = form.dataset.productId;
-      const size = new FormData(form).get("size") || "";
+      const size = selectedSize(form);
       const next = cart.map((row) => ({ ...row }));
       const existing = next.find((row) => row.id === id && row.size === size);
       const feedback = form.querySelector("[data-cart-add-status]");
-      const stock = Number(form.dataset.stock);
-      if (delta > 0 && totalFor(id) >= stock) {
+      const stockMap = formStock(form);
+      const stock = stockMap ? (stockMap[size] || 0) : Number(form.dataset.stock);
+      if (delta > 0 && (stockMap ? (existing?.quantity || 0) : totalFor(id)) >= stock) {
         updateProductForms();
         feedback.textContent = `В наличии ${stock} шт. Больше добавить нельзя.`;
         return;
@@ -352,7 +366,7 @@
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       changeQuantity(1);
-      const target = form.querySelector('[data-product-quantity]:not([hidden]) button:not(:disabled)') || form.querySelector("[data-product-cart-state]");
+      const target = form.querySelector('[data-product-quantity]:not([hidden]) button:not(:disabled):not([hidden])') || form.querySelector("[data-product-cart-state]");
       if (!target.matches("button")) target.setAttribute("tabindex", "-1");
       target.focus({ preventScroll: true });
     });
@@ -363,7 +377,7 @@
     form.querySelector("[data-product-plus]").addEventListener("click", () => changeQuantity(1));
     form.querySelector("[data-product-remove]").addEventListener("click", () => {
       cart = read();
-      const size = new FormData(form).get("size") || "";
+      const size = selectedSize(form);
       if (save(cart.filter((row) => row.id !== form.dataset.productId || row.size !== size))) {
         form.querySelector("[data-cart-add-status]").textContent = "";
         form.querySelector("[data-cart-add-button]").focus({ preventScroll: true });
@@ -379,11 +393,10 @@
     const next = cart.map((row) => ({ ...row }));
     const currentIndex = next.findIndex((row) => row.id === selected.id && row.size === selected.size);
     if (currentIndex < 0) { render(); return; }
-    if (button.dataset.cartAction === "remove") next.splice(currentIndex, 1);
+    if (button.dataset.cartAction === "remove" || (button.dataset.cartAction === "minus" && next[currentIndex].quantity <= 1)) next.splice(currentIndex, 1);
     else {
       const product = products.find((item) => item.id === selected.id);
-      if (button.dataset.cartAction === "plus" && (!product || totalFor(selected.id) >= product.quantity || next[currentIndex].quantity >= 99)) { render(); return; }
-      if (button.dataset.cartAction === "minus" && next[currentIndex].quantity <= 1) return;
+      if (button.dataset.cartAction === "plus" && (!product || rowTotal(product, selected, next) >= rowStock(product, selected.size) || next[currentIndex].quantity >= 99)) { render(); return; }
       next[currentIndex].quantity += button.dataset.cartAction === "plus" ? 1 : -1;
     }
     if (save(next)) { status(""); render(); }
@@ -435,6 +448,7 @@
         rememberProducts(data, [form.dataset.productId]);
         const current = data.find((product) => product.id === form.dataset.productId);
         form.dataset.stock = current?.quantity || 0;
+        form.dataset.sizeStock = JSON.stringify(current?.size_stock || null);
         updateProductForms();
       } catch { /* The server checks current stock again before checkout. */ }
     });

@@ -103,27 +103,35 @@
         <%= form.label :price, "Цена, ₽" %>
         <%= form.number_field :price, min: 0, max: 999999, step: 1, inputmode: "numeric", placeholder: "2900", required: true %>
       </div>
-      <div class="form-field">
-        <%= form.label :quantity, "Количество в наличии, шт." %>
-        <%= form.number_field :quantity, min: 0, max: 99999, step: 1, inputmode: "numeric", required: true, aria: { describedby: "quantity-help" } %>
-        <p class="field-help" id="quantity-help">Общий остаток товара для всех размеров. Укажите 0, если товар закончился.</p>
-      </div>
+      <% stock = product.variant_quantities || product.size_stock || {} %>
+      <% if product.persisted? && product.size_stock.nil? %>
+        <div class="form-field">
+          <%= form.label :quantity, "Прежний общий остаток" %>
+          <%= form.number_field :quantity, min: 0, max: 99999, step: 1, inputmode: "numeric" %>
+          <p class="field-help">Распределение по размерам ещё не задано. Заполните остатки ниже: их сумма заменит общий остаток. Пустые поля не добавляют размер.</p>
+        </div>
+      <% end %>
       <fieldset class="sizes-fieldset">
-        <legend>Размеры в наличии</legend>
-        <div class="size-options">
-          <% Product::SIZE_OPTIONS.each do |size| %>
-            <label>
-              <%= check_box_tag "product[sizes][]", size, product.sizes.include?(size), id: "product_size_#{size}" %>
-              <span><%= size %></span>
-            </label>
+        <legend>Остатки по размерам</legend>
+        <p class="field-help">Пусто — размер не предлагается. 0 — размер закончился. Для товара без размеров заполните только «Без размера».</p>
+        <div class="form-grid">
+          <% ([""] + Product::SIZE_OPTIONS + product.sizes).uniq.each_with_index do |size, index| %>
+            <div class="form-field">
+              <%= label_tag "variant_quantity_#{index}", size.presence || "Без размера" %>
+              <%= number_field_tag "product[variant_quantities][#{size.presence || "_none"}]", stock[size], id: "variant_quantity_#{index}", min: 0, max: 99999, step: 1, inputmode: "numeric" %>
+            </div>
           <% end %>
         </div>
-        <%= hidden_field_tag "product[sizes][]", "" %>
-        <div class="form-field">
-          <%= label_tag "product_other_sizes", "Другие размеры" %>
-          <%= text_field_tag "product[sizes][]", (product.sizes - Product::SIZE_OPTIONS).join(", "), id: "product_other_sizes", placeholder: "Например, 40, 42", aria: { describedby: "sizes-help" } %>
+        <div class="form-grid">
+          <div class="form-field">
+            <%= label_tag "product_new_variant_size", "Другой размер" %>
+            <%= text_field_tag "product[new_variant_size]", params.dig(:product, :new_variant_size), maxlength: 30, placeholder: "Например, 42", id: "product_new_variant_size" %>
+          </div>
+          <div class="form-field">
+            <%= label_tag "product_new_variant_quantity", "Количество другого размера" %>
+            <%= number_field_tag "product[new_variant_quantity]", params.dig(:product, :new_variant_quantity), min: 0, max: 99999, step: 1, inputmode: "numeric", id: "product_new_variant_quantity" %>
+          </div>
         </div>
-        <p class="field-help" id="sizes-help">На витрине будут показаны только отмеченные размеры.</p>
       </fieldset>
     </div>
   </section>

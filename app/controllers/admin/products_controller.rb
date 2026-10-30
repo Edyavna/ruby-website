@@ -80,7 +80,14 @@ module Admin
     end
 
     def product_params
-      permitted = params.require(:product).permit(:name, :brand_id, :brand_name, :brand_logo, :description, :color, :price, :quantity, :status, :category_id, :quality_category_id, :image, images: [], sizes: [])
+      permitted = params.require(:product).permit(:name, :brand_id, :brand_name, :brand_logo, :description, :color, :price, :quantity, :status, :category_id, :quality_category_id, :image, images: [], sizes: [], variant_quantities: {})
+      if params.dig(:product, :new_variant_size).present?
+        permitted[:variant_quantities] ||= {}
+        permitted[:variant_quantities][params.dig(:product, :new_variant_size).to_s.strip] = params.dig(:product, :new_variant_quantity).to_s
+      end
+      if permitted[:variant_quantities]&.values&.all?(&:blank?) && @product&.size_stock.nil? && @product&.persisted?
+        permitted.delete(:variant_quantities)
+      end
       new_brand_name = permitted[:brand_name].to_s.strip
       if new_brand_name.present?
         permitted.delete(:brand_id)

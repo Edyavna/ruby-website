@@ -41,7 +41,7 @@
         Коллекция
       <% end %>
     </div>
-    <span class="result-count" data-result-count role="status" aria-live="polite" aria-atomic="true"><%= product_count_label(@products.size) %></span>
+    <span class="result-count" data-result-count role="status" aria-live="polite" aria-atomic="true"><%= product_count_label(@total_products) %></span>
   </div>
 
   <%= render "shared/product_search", search_url: root_path, search_url_with_context: root_path(catalog_parameters.except("q")), context: catalog_parameters.except("q"), query: @search_query, input_id: "catalog-search" %>
@@ -179,6 +179,7 @@
     <div class="product-grid">
       <%= render partial: "shared/favorite_card", collection: @products, as: :product %>
     </div>
+    <%= render "shared/catalog_pagination" %>
   <% else %>
     <div class="empty-state">
       <span class="empty-symbol" aria-hidden="true">∅</span>

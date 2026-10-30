@@ -68,14 +68,16 @@ module StorefrontHelper
     end.join("; ")
   end
 
-  def catalog_parameters
-    params.permit(:category_id, :size, :min_price, :max_price, :sort, sizes: [], colors: []).to_h.except("q").merge(
+  def catalog_parameters(include_page: false)
+    query = params.permit(:category_id, :size, :min_price, :max_price, :sort, sizes: [], colors: []).to_h.except("q").merge(
       "q" => Product.normalize_search_query(params[:q]).presence
     ).compact
+    query["page"] = @page if include_page && @page && @page > 1
+    query
   end
 
   def catalog_return_path
-    query = params[:catalog].respond_to?(:permit) ? params[:catalog].permit(:category_id, :size, :min_price, :max_price, :sort, :q, sizes: [], colors: []).to_h : {}
+    query = params[:catalog].respond_to?(:permit) ? params[:catalog].permit(:category_id, :size, :min_price, :max_price, :sort, :q, :page, sizes: [], colors: []).to_h : {}
     root_path(query)
   end
 
