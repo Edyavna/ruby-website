@@ -25,7 +25,9 @@ services:
       POSTGRES_DB: tg_store_production
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       RAILS_FORCE_SSL: "false"
-      STORE_HOST: localhost
+      STORE_HOST: ${STORE_HOST:-localhost}
+      TUNNEL_HOST: ${TUNNEL_HOST:-draw.fxtun.ru}
+      DEFAULT_TUNNEL_STORE_SLUG: ${DEFAULT_TUNNEL_STORE_SLUG:-main}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     ports:

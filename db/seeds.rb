@@ -3,7 +3,9 @@ store = Store.find_or_create_by!(slug: ENV.fetch("STORE_SLUG", "main")) do |reco
   record.name = ENV.fetch("STORE_NAME", "LINE objects")
   record.telegram_username = ENV["STORE_TELEGRAM_USERNAME"]
 end
-store.store_domains.find_or_create_by!(hostname: ENV.fetch("STORE_HOST", "localhost"))
+[ENV.fetch("STORE_HOST", "localhost"), "localhost", "127.0.0.1", "::1"].uniq.each do |host|
+  store.store_domains.find_or_create_by!(hostname: host)
+end
 
 second_store = Store.find_or_create_by!(slug: "second") do |record|
   record.name = "Второй магазин"

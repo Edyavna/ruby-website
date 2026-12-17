@@ -2,13 +2,28 @@ require "digest"
 
 class ApplicationController < ActionController::Base
   around_action :with_current_store
-  helper_method :current_admin_user, :admin_signed_in?, :current_store, :favorites_cookie_name
+  helper_method :current_admin_user, :admin_signed_in?, :current_store, :favorites_cookie_name, :store_base_path
+
+  def default_url_options
+    { path_params: { store_slug: request.path_parameters[:store_slug] } }
+  end
 
   private
 
+  def store_base_path
+    request.path_parameters[:store_slug] ? "/s/#{current_store.slug}" : ""
+  end
+
   def with_current_store
-    host = request.host.downcase.delete_suffix(".").delete_prefix("[").delete_suffix("]")
-    @current_store = Store.active.joins(:store_domains).find_by!(store_domains: { hostname: host })
+    host = StoreHosts.hostname(request.host_with_port)
+    slug = request.path_parameters[:store_slug]
+    @current_store = if host == StoreHosts::TUNNEL
+      Store.active.find_by!(slug: slug || StoreHosts::DEFAULT_SLUG)
+    else
+      raise ActiveRecord::RecordNotFound if slug
+
+      Store.active.joins(:store_domains).find_by!(store_domains: { hostname: host })
+    end
     unless controller_path.start_with?("admin/")
       path = Rails.root.join("app/views/stores", @current_store.slug)
       if StoreFrontend.installed?(@current_store.slug)

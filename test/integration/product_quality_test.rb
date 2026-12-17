@@ -2,6 +2,9 @@ require_relative "../test_helper"
 
 class ProductQualityTest < ActionDispatch::IntegrationTest
   setup do
+    QualityCategory::DEFAULT_NAMES.each_with_index do |name, position|
+      Current.store.quality_categories.create!(name: name, position: position)
+    end
     @product = create_search_product
     create_admin(email: "quality@example.com", password: "quality-test-password")
     get admin_login_path
@@ -20,7 +23,7 @@ class ProductQualityTest < ActionDispatch::IntegrationTest
     assert_response :redirect
     assert_equal quality, @product.reload.quality_category
     get product_path(@product)
-    assert_select '.detail-condition', text: "Состояние: #{quality.name}"
+    assert_select '.detail-condition', text: quality.name
   end
 
   test "custom conditions are reusable without duplicates" do

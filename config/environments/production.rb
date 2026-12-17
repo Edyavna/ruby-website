@@ -9,6 +9,5 @@ Rails.application.configure do
   config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
   config.public_file_server.enabled = true
   config.logger = ActiveSupport::Logger.new($stdout)
-  config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
   config.active_storage.service = :local
 end

@@ -14,6 +14,7 @@ class SeedAdminAccessTest < ActionDispatch::IntegrationTest
 
     2.times { load Rails.root.join("db/seeds.rb") }
 
+    assert_empty %w[localhost 127.0.0.1 ::1 www.example.com] - Current.store.store_domains.pluck(:hostname)
     owner = AdminUser.find_by!(email: values.fetch("ADMIN_EMAIL"))
     assert owner.store_memberships.owner.exists?(store: Store.find_by!(slug: "main"))
     assert_not owner.store_memberships.exists?(store: Store.find_by!(slug: "second"))

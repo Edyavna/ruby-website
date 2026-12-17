@@ -5,13 +5,15 @@
   const returnKey = window.storeStorageKey("store-home-return:v1", "session");
   const home = document.querySelector("[data-home-tab]");
   if (!home) return;
+  const basePath = document.body.dataset.storeBasePath || "";
+  const homePath = basePath || "/";
   const isHome = Boolean(document.querySelector(".catalog-section"));
   const readState = (key) => {
     try {
       const state = JSON.parse(sessionStorage.getItem(key) || "null");
       if (!state || typeof state.url !== "string" || !Number.isFinite(state.y) || state.y < 0) return null;
       const url = new URL(state.url, location.origin);
-      if (url.origin !== location.origin || url.pathname !== "/") return null;
+      if (url.origin !== location.origin || (url.pathname !== homePath && url.pathname !== basePath + "/")) return null;
       return { url: url.pathname + url.search, y: state.y };
     } catch { return null; }
   };
@@ -26,7 +28,7 @@
   };
   const updateLink = () => {
     const saved = readState(stateKey);
-    home.href = saved?.url || "/";
+    home.href = saved?.url || homePath;
   };
   if (isHome) {
     window.addEventListener("pagehide", save);

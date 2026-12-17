@@ -87,6 +87,7 @@ class StoreIsolationTest < ActionDispatch::IntegrationTest
   end
 
   test "brands and banners can have the same names but are independent" do
+    @second.banner.slides.create!(image: fixture_file_upload("brand-logo.png", "image/png"), position: 0)
     first_brand = @first.brands.create!(name: @second_brand.name)
     first_banner = @first.create_banner!(title: "Первый баннер")
     sign_in(@owner.email, "owner-one-password")

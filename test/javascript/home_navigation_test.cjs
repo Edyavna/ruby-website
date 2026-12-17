@@ -4,6 +4,31 @@ const vm = require("node:vm");
 const fs = require("node:fs");
 
 for (const file of ["public/home-navigation.js", "public/stores/main/home-navigation.js", "public/stores/second/home-navigation.js"]) {
+  for (const [base, saved, expected] of [
+    ["", "/?q=1", "/?q=1"],
+    ["/s/second", "/s/second?q=1", "/s/second?q=1"],
+    ["/s/second", "/s/second/?q=1", "/s/second/?q=1"],
+    ["/s/second", "/?q=1", "/s/second"],
+    ["/s/second", "/s/main", "/s/second"]
+  ]) {
+    test(`${file}: home at ${base || "/"} with saved URL ${saved}`, () => {
+      const home = { addEventListener() {} };
+      const document = {
+        body: { dataset: { storeBasePath: base } },
+        querySelector: (selector) => selector === "[data-home-tab]" ? home : null
+      };
+      const sessionStorage = {
+        getItem: () => JSON.stringify({ url: saved, y: 25 }),
+        removeItem() {}
+      };
+      vm.runInNewContext(fs.readFileSync(file, "utf8"), {
+        window: { storeStorageKey: (key) => key, addEventListener() {} },
+        location: new URL("https://shop.test/cart"), URL, document, sessionStorage
+      });
+      assert.equal(home.href, expected);
+    });
+  }
+
   function setup() {
     const listeners = {};
     const window = {

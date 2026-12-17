@@ -1,5 +1,6 @@
 (() => {
   "use strict";
+  const basePath = document.body.dataset.storeBasePath || "";
 
   document.querySelectorAll("[data-dismiss-flash]").forEach((button) => {
     button.hidden = false;
@@ -76,7 +77,7 @@
     favoriteSync = favoriteSync.catch(() => {}).then(async () => {
       const ids = readFavorites();
       const countIds = [...document.querySelectorAll("[data-favorite-id]:has([data-like-count])")].map((button) => button.dataset.favoriteId);
-      const response = await fetch("/favorites/sync", {
+      const response = await fetch(`${basePath}/favorites/sync`, {
         method: "POST",
         credentials: "same-origin",
         headers: {
@@ -142,7 +143,8 @@
         if (name === "href" || name === "src") {
           try {
             const url = new URL(attribute.value, location.href);
-            const validPath = name === "href" ? /^\/(products|archive)\/\d+\b/.test(url.pathname) :
+            const validPath = name === "href" ? url.pathname.startsWith(basePath + "/") &&
+              /^\/(products|archive)\/\d+$/.test(url.pathname.slice(basePath.length)) :
               url.pathname.startsWith("/rails/active_storage/blobs/proxy/") || url.pathname.startsWith("/images/");
             if (url.origin !== location.origin || !validPath) element.removeAttribute(attribute.name);
           } catch { element.removeAttribute(attribute.name); }
@@ -225,7 +227,7 @@
     favorites.forEach((id) => query.append("ids[]", id));
     content.setAttribute("aria-busy", "true");
     try {
-      const response = await fetch(`/favorites?${query}`, { credentials: "same-origin" });
+      const response = await fetch(`${basePath}/favorites?${query}`, { credentials: "same-origin" });
       if (!response.ok) throw new Error("Favorites request failed");
       const html = await response.text();
       if (request !== favoritesRequest) return;

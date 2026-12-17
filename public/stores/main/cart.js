@@ -1,5 +1,6 @@
 (() => {
   "use strict";
+  const basePath = document.body.dataset.storeBasePath || "";
 
   const tabBar = document.querySelector(".tab-bar");
   if (tabBar) {
@@ -85,7 +86,7 @@
     typeof entry.name === "string" && typeof entry.price === "string" &&
     Number.isFinite(Number(entry.price)) && Number.isInteger(entry.quantity) &&
     Array.isArray(entry.sizes) && entry.sizes.every((size) => typeof size === "string") &&
-    typeof entry.url === "string" && entry.url.startsWith("/products/") &&
+    entry.url === `${basePath}/products/${entry.id}` &&
     (entry.image === null || (typeof entry.image === "string" && entry.image.startsWith("/rails/active_storage/blobs/proxy/")));
   const readPreview = () => {
     try {
@@ -283,7 +284,7 @@
     cart.forEach((row) => query.append("ids[]", row.id));
     const requestedIds = [...new Set(cart.map((row) => row.id))];
     try {
-      const response = await fetch(`/cart/items?${query}`, { cache: "no-store" });
+      const response = await fetch(`${basePath}/cart/items?${query}`, { cache: "no-store" });
       if (!response.ok) throw new Error();
       const data = await response.json();
       if (request !== requestNumber) return;
@@ -407,7 +408,7 @@
     render();
     status("");
     try {
-      const response = await fetch("/cart/checkout", {
+      const response = await fetch(`${basePath}/cart/checkout`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -442,7 +443,7 @@
       try {
         const query = new URLSearchParams();
         query.append("ids[]", form.dataset.productId);
-        const response = await fetch(`/cart/items?${query}`, { cache: "no-store" });
+        const response = await fetch(`${basePath}/cart/items?${query}`, { cache: "no-store" });
         if (!response.ok) return;
         const data = await response.json();
         rememberProducts(data, [form.dataset.productId]);

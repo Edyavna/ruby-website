@@ -3,6 +3,7 @@ require_relative "../test_helper"
 class BannerEditorTest < ActionDispatch::IntegrationTest
   test "banner can be hidden and restored without losing content" do
     sign_in
+    Banner.create!.slides.create!(slide_attributes)
     prepare_editor
     assert_select 'input[type="checkbox"][name="banner[hidden]"]'
     patch admin_banner_path, params: { banner: { hidden: "1" } }, headers: @headers
@@ -48,7 +49,8 @@ class BannerEditorTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "text changes reach storefront and are escaped while default images remain" do
+  test "text changes reach storefront and are escaped while uploaded images remain" do
+    Banner.create!.slides.create!(slide_attributes)
     sign_in
     prepare_editor
     patch admin_banner_path, params: { banner: {
@@ -62,7 +64,7 @@ class BannerEditorTest < ActionDispatch::IntegrationTest
     assert_select '.hero .eyebrow', text: "Осень"
     assert_select '.hero-collection-button', text: /Открыть коллекцию/
     assert_select '.hero script', count: 0
-    assert_select '.hero-slide[src="/images/manincoat.jpg"]'
+    assert_select '.hero-slide[alt="Кадр"]'
   end
 
   test "images crops alt text and ordering persist and survive text-only saves" do
@@ -89,7 +91,7 @@ class BannerEditorTest < ActionDispatch::IntegrationTest
     assert_select '.banner-custom-slide', count: 2
     assert_select '.banner-custom-slide[alt="Первое фото"][style*="--crop-x: 25.0%"]'
     assert_select '.banner-custom-slide[style*="--crop-y: 75.0%"][style*="--crop-zoom: 2.2"]'
-    assert_select '.hero-slide[src="/images/manincoat.jpg"]', count: 0
+    assert_select '.hero-slide[alt="Кадр"]', count: 0
   end
 
   test "invalid crop and text do not change the saved banner" do
@@ -146,7 +148,7 @@ class BannerEditorTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "removing all images restores defaults without deleting banner text" do
+  test "removing all images hides the banner without deleting banner text" do
     sign_in
     banner = Banner.create!(id: 1, title: "Остаётся")
     slide = banner.slides.create!(slide_attributes)
@@ -155,8 +157,9 @@ class BannerEditorTest < ActionDispatch::IntegrationTest
     assert_redirected_to edit_admin_banner_path
     assert_equal 0, banner.slides.count
     get root_path
-    assert_select '#collection-title', text: /Остаётся/
-    assert_select '.hero-slide[src="/images/manincoat.jpg"]'
+    assert_equal "Остаётся", banner.reload.title
+    assert_select ".hero", count: 0
+    assert_select ".catalog-section--without-banner"
   end
 
   private
