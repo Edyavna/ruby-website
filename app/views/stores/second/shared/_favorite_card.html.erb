@@ -1,12 +1,15 @@
 <article class="product-card" data-favorite-card="<%= product.id %>">
-  <% destination = product.archived? ? archived_product_path(product) : product_path(product, catalog: catalog_parameters(include_page: true)) %>
+  <% similar = local_assigns.fetch(:similar, false) %>
+  <% context = similar ? catalog_return_parameters : catalog_parameters(include_page: true) %>
+  <% destination = product.archived? ? archived_product_path(product) : product_path(product, catalog: context) %>
+  <% sizes = similar ? product.available_sizes : product.sizes %>
   <div class="product-card-photo">
-    <%= link_to destination, class: "product-card-link", data: { catalog_product: true } do %>
+    <%= link_to destination, aria: { label: product.name }, class: "product-card-link", data: { catalog_product: (true unless similar) } do %>
       <div class="product-image">
         <% if product.gallery_attachments.any? %>
           <%= image_tag product.gallery_attachments.first,
             alt: product.name,
-            loading: local_assigns.fetch(:product_counter, 0) < 4 ? "eager" : "lazy",
+            loading: !similar && local_assigns.fetch(:product_counter, 0) < 4 ? "eager" : "lazy",
             decoding: "async" %>
         <% else %>
           <div class="image-placeholder" aria-hidden="true">
@@ -21,13 +24,13 @@
     <% end %>
     <%= render "shared/favorite_button", product: product %>
   </div>
-  <%= link_to destination, class: "product-card-link", data: { catalog_product: true } do %>
+  <%= link_to destination, class: "product-card-link", data: { catalog_product: (true unless similar) } do %>
     <div class="product-card-copy">
       <% if product.brand_name.present? %>
         <p class="noir-product-designer"><%= product.brand_name %></p>
       <% end %>
       <h3><%= product.name %></h3>
-      <p class="product-meta"><%= product.sizes.join(" / ") %></p>
+      <p class="product-meta"><%= sizes.join(" / ") %></p>
       <% unless product.archived? %>
         <p class="product-card-price"><%= number_to_currency(product.price, unit: "₽", format: "%n %u", precision: 0) %></p>
       <% end %>

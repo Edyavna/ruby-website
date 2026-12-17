@@ -87,6 +87,18 @@ class Product < ApplicationRecord
     variants.any? ? variants.to_h { |variant| [variant.size, variant.quantity] } : nil
   end
 
+  def in_stock?
+    stock = size_stock
+    stock ? stock.values.any?(&:positive?) : quantity.positive?
+  end
+
+  def available_sizes
+    stock = size_stock
+    return quantity.positive? ? sizes : [] unless stock
+
+    stock.filter_map { |size, count| size if size.present? && count.positive? }
+  end
+
   def stock_for(size)
     stock = size_stock
     stock ? stock.fetch(size.to_s, 0) : quantity

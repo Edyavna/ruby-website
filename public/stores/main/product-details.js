@@ -41,3 +41,31 @@
     select(initial >= 0 ? initial : 0);
   });
 })();
+
+(() => {
+  const list = document.getElementById("similar-list");
+  if (!list) return;
+
+  const controls = list.closest(".similar-products").querySelector(".similar-controls");
+  const [previous, next] = controls.querySelectorAll("button");
+  const update = () => {
+    const remaining = list.scrollWidth - list.clientWidth - list.scrollLeft;
+    controls.hidden = list.scrollWidth <= list.clientWidth + 1;
+    previous.setAttribute("aria-disabled", String(list.scrollLeft <= 1));
+    next.setAttribute("aria-disabled", String(remaining <= 1));
+  };
+
+  controls.addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (!button || button.getAttribute("aria-disabled") === "true") return;
+    const [first, second] = list.children;
+    const step = second.offsetLeft - first.offsetLeft;
+    list.scrollBy({
+      left: Number(button.dataset.direction) * step,
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
+    });
+  });
+  list.addEventListener("scroll", update, { passive: true });
+  new ResizeObserver(update).observe(list);
+  update();
+})();

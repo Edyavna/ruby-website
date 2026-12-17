@@ -5,8 +5,8 @@ module StorefrontHelper
     "--crop-x: #{slide.crop_x.to_f}%; --crop-y: #{slide.crop_y.to_f}%; --crop-zoom: #{slide.zoom.to_f};"
   end
 
-  def product_card_metadata(product)
-    sizes = product.sizes.present? ? product.sizes.join(" / ") : "Размер не указан"
+  def product_card_metadata(product, sizes: product.sizes)
+    sizes = sizes.present? ? sizes.join(" / ") : "Размер не указан"
     [sizes, product.brand_name.presence].compact.join(" · ")
   end
 
@@ -76,9 +76,12 @@ module StorefrontHelper
     query
   end
 
+  def catalog_return_parameters
+    params[:catalog].respond_to?(:permit) ? params[:catalog].permit(:category_id, :size, :min_price, :max_price, :sort, :q, :page, sizes: [], colors: []).to_h : {}
+  end
+
   def catalog_return_path
-    query = params[:catalog].respond_to?(:permit) ? params[:catalog].permit(:category_id, :size, :min_price, :max_price, :sort, :q, :page, sizes: [], colors: []).to_h : {}
-    root_path(query)
+    root_path(catalog_return_parameters)
   end
 
   def admin_products_return_path

@@ -157,3 +157,27 @@
     </section>
   </div>
 </article>
+
+<% if @similar_products.present? %>
+  <section class="similar-products" aria-labelledby="similar-title">
+    <div class="similar-heading">
+      <h2 id="similar-title">Похожие товары</h2>
+      <div class="similar-controls" hidden>
+        <% [[-1, "Предыдущие товары"], [1, "Следующие товары"]].each do |direction, label| %>
+          <button type="button"
+            data-direction="<%= direction %>"
+            aria-label="<%= label %>"
+            aria-controls="similar-list">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M3 10h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.5" />
+            </svg>
+          </button>
+        <% end %>
+      </div>
+    </div>
+    <div class="similar-list" id="similar-list">
+      <%= render partial: "shared/favorite_card", collection: @similar_products,
+        as: :product, locals: { similar: true } %>
+    </div>
+  </section>
+<% end %>
